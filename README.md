@@ -68,7 +68,7 @@ opkg update && opkg install luci-app-mihomo-ebpf_*_all.ipk    # 24.10
 
 ## 电脑
 
-Windows、macOS、Linux 上用 Clash Party，可以和手机、路由器共用上面这份配置，见 [`desktop/README.md`](desktop/README.md)。
+Windows、macOS、Linux 上用我们改过的 [Clash Party](https://github.com/liuran001/clash-party)，可以和手机、路由器共用上面这份配置，见 [`desktop/README.md`](desktop/README.md)。
 
 ## 常见问题
 
