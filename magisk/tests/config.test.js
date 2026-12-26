@@ -224,6 +224,19 @@ test('optimize honours skipped optional steps but never skips required ones', ()
   assert.equal(result.changes.find((change) => change.id === 'ebpf').optional, false);
 });
 
+test('optimize replaces the dead ghfast mirror and leaves other addresses alone', () => {
+  const dead = 'https://ghfast.top/https://raw.githubusercontent.com/a/b/main/cn.mrs';
+  const config = routerConfig.replace('https://example.com/cncidr.mrs', dead)
+    + 'external-ui: ./ui\nexternal-ui-url: https://ghfast.top/https://github.com/a/b/ui.zip\ngeox-url:\n  mmdb: https://ghfast.top/https://github.com/a/b/geo.mmdb\n  asn: https://example.com/asn.mmdb\n';
+  const data = plain(C.optimize(config, host).content);
+  assert.equal(data['rule-providers'].cncidr.url, 'https://gh-proxy.com/https://raw.githubusercontent.com/a/b/main/cn.mrs');
+  assert.equal(data['external-ui-url'], 'https://gh-proxy.com/https://github.com/a/b/ui.zip');
+  assert.equal(data['geox-url'].mmdb, 'https://gh-proxy.com/https://github.com/a/b/geo.mmdb');
+  assert.equal(data['geox-url'].asn, 'https://example.com/asn.mmdb');
+  assert.equal(plain(C.optimize(config, host, { skip: ['mirror'] }).content)['rule-providers'].cncidr.url, dead);
+  assert.equal(C.optimize(routerConfig, host).changes.some((change) => change.id === 'mirror'), false);
+});
+
 test('optimize is idempotent and the template needs no mandatory changes', () => {
   const once = C.optimize(routerConfig, host).content;
   const twice = C.optimize(once, host);

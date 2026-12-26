@@ -1365,6 +1365,8 @@
     return proxies.some((item) => isObject(item) && item.type === 'tailscale');
   }
 
+  const DEAD_MIRROR = 'https://ghfast.top/';
+  const DEFAULT_MIRROR = 'https://gh-proxy.com/';
   const TAILNET_CIDRS = ['100.64.0.0/10', 'fd7a:115c:a1e0::/48'];
 
   function buildListener(data, current, host) {
@@ -1516,6 +1518,24 @@
           const node = doc.getIn(path.slice(0, -1), true);
           // 带合并键的条目直接在条目层写入，避免改到锚点
           if (Y.isMap(node)) node.set(path[path.length - 1], value); else setIn(doc, path, value);
+        }
+        refresh();
+      });
+    }
+    // 已停止服务的镜像：规则集、面板与 GEO 数据都下载不了
+    const dead = [];
+    for (const section of ['proxy-providers', 'rule-providers']) {
+      for (const [name, item] of Object.entries(isObject(data[section]) ? data[section] : {})) if (isObject(item)) dead.push([[section, name, 'url'], item.url]);
+    }
+    dead.push([['external-ui-url'], data['external-ui-url']]);
+    for (const [key, value] of Object.entries(isObject(data['geox-url']) ? data['geox-url'] : {})) dead.push([['geox-url', key], value]);
+    const deadUrls = dead.filter(([, value]) => typeof value === 'string' && value.startsWith(DEAD_MIRROR));
+    if (deadUrls.length) {
+      step('mirror', '更换失效的下载镜像', deadUrls.length + ' 个下载地址用了已停止服务的 ghfast.top，改为 ' + DEFAULT_MIRROR, true, () => {
+        for (const [path, value] of deadUrls) {
+          const node = path.length > 1 ? doc.getIn(path.slice(0, -1), true) : null;
+          const fixed = DEFAULT_MIRROR + value.slice(DEAD_MIRROR.length);
+          if (Y.isMap(node)) node.set(path[path.length - 1], fixed); else setIn(doc, path, fixed);
         }
         refresh();
       });

@@ -174,6 +174,8 @@ const SNIFFER = {
 	enable: true, 'parse-pure-ip': true,
 	sniff: { HTTP: { ports: [80, '8080-8880'], 'override-destination': true }, TLS: { ports: [443, 8443] }, QUIC: { ports: [443, 8443] } }
 };
+// 已停止服务的 GitHub 镜像
+const DEAD_MIRROR = 'https://ghfast.top/';
 // 内存低于这个值（MB）时 GEO 数据用省内存方式加载
 const LOW_MEM_MB = 1024;
 
@@ -299,6 +301,14 @@ function adapt(file, args) {
 		}
 	}
 
+	// 从手机带来的配置只代理本机：没有下联接口时，接在路由器下面的设备不会经过 mihomo
+	if (length(ebpf)) {
+		let roles = F.ebpf_roles(obj(ebpf[0])), lan = check_lan(args.lan);
+		if (lan.ok && !(roles.shared && length(arr_of(obj(obj(ebpf[0]).shared).interface))))
+			step('ebpf-lan', '代理下联设备', '原配置只处理本机流量，加入下联接口 ' + join('、', lan.list) + '，让接在路由器下的设备也走 mihomo', true,
+				() => { push(ops, { op: 'ebpf.set', data: { shared_enable: true, shared: { interface: lan.list } } }); });
+	}
+
 	// 2. 与 eBPF 冲突的透明代理入站，以及只为它们开的端口
 	let conflict = [];
 	for (let i = 0; i < length(ls); i++)
@@ -369,6 +379,19 @@ function adapt(file, args) {
 			join('、', shown) + (length(pathfix) > 4 ? ' 等 ' + length(pathfix) + ' 项' : '') + ' 不在 ' + P.HOME + ' 下，内核会拒绝加载，改为相对路径', false,
 			() => { for (let f in pathfix) push(edits, { t: 'set', p: f.p, v: f.v }); });
 	}
+
+	// 已停止服务的镜像：规则集、面板与 GEO 数据都下载不了
+	let dead = [];
+	for (let sec in ['proxy-providers', 'rule-providers'])
+		for (let n, it in obj(x[sec]))
+			push(dead, { p: [sec, n, 'url'], v: obj(it).url });
+	push(dead, { p: ['external-ui-url'], v: x['external-ui-url'] });
+	for (let k, v in obj(x['geox-url']))
+		push(dead, { p: ['geox-url', k], v: v });
+	dead = filter(dead, (d) => type(d.v) == 'string' && index(d.v, DEAD_MIRROR) == 0);
+	if (length(dead))
+		step('mirror', '更换失效的下载镜像', length(dead) + ' 个下载地址用了已停止服务的 ghfast.top，改为 ' + CORE.MIRRORS[0], true,
+			() => { for (let d in dead) push(edits, { t: 'set', p: d.p, v: CORE.MIRRORS[0] + substr(d.v, length(DEAD_MIRROR)) }); });
 
 	// 6. Tun：路由器上由 eBPF 接管
 	if (type(x.tun) == 'object' && x.tun.enable === true)
@@ -660,4 +683,4 @@ function job_pre(ctx, opts) {
 	return r.ok ? { adapted: r.adapted } : { error: '补全失败：' + r.error };
 }
 
-export { UI_URL, FIP_URL, render, adapt, adapt_preview, classify, fetch_config, status, prepare, job_pre };
+export { UI_URL, FIP_URL, render, adapt, adapt_preview, classify, fetch_config, lan_default, status, prepare, job_pre };
