@@ -54,9 +54,21 @@ opkg update && opkg install luci-app-mihomo-ebpf_*_all.ipk    # 24.10
 
 装好后在 LuCI 的「服务 › Mihomo」里按向导完成设置。内核和插件都能在「内核」页一键更新。
 
+## 多台设备共用一份配置
+
+订阅、节点、策略组、规则和 DNS 上游放在一个 GitHub **私有**仓库的 `config.yaml` 里，手机、路由器、电脑都从那里取，改一处就够。
+
+1. 手机在「设置 › 配置同步」，路由器在「服务 › Mihomo › 配置同步」，用「导出」得到去掉了本机设置的共用配置，存进私有仓库。
+2. 建一个只能读这个仓库的 Fine-grained token（Contents: Read-only）。
+3. 在每台设备的同一页填仓库里文件的地址和令牌，打开定时同步。
+
+端口、eBPF、网卡、IPv6、面板密码、Tailscale 登录这些各台设备不同的内容始终用本机的，不会被覆盖，也不会上传。新配置要先通过内核检查才会生效，失败时恢复原来的配置。同步只有下载这一个方向：在设备上改了策略组或规则，下次共用配置有更新时会被换掉，要长期保留就改仓库里的那份。
+
+导出的配置里有订阅地址，等同于密码，仓库务必设为私有。
+
 ## 电脑
 
-Windows、macOS、Linux 上用 Clash Party，可以和手机、路由器共用同一份配置，见 [`desktop/README.md`](desktop/README.md)。
+Windows、macOS、Linux 上用 Clash Party，可以和手机、路由器共用上面这份配置，见 [`desktop/README.md`](desktop/README.md)。
 
 ## 常见问题
 
