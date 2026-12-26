@@ -54,6 +54,10 @@ opkg update && opkg install luci-app-mihomo-ebpf_*_all.ipk    # 24.10
 
 装好后在 LuCI 的「服务 › Mihomo」里按向导完成设置。内核和插件都能在「内核」页一键更新。
 
+## 电脑
+
+Windows、macOS、Linux 上用 Clash Party，可以和手机、路由器共用同一份配置，见 [`desktop/README.md`](desktop/README.md)。
+
 ## 常见问题
 
 - **下载很慢或失败**：在「内核」页设置下载镜像（默认 `https://gh-proxy.com/`，不通时会自动换备用镜像，最后直连），也可以先开代理再更新。
