@@ -1,9 +1,10 @@
 # mihomo eBPF
 
-把 [mihomo](https://github.com/liuran001/mihomo)（smart + eBPF 版）装到手机和路由器上，用网页就能管理。透明代理走 eBPF，不用 TUN，也不用 iptables。
+把 [mihomo](https://github.com/liuran001/mihomo)（smart + eBPF 版）装到手机、路由器和 Linux 服务器上，用网页就能管理。手机和路由器上的透明代理走 eBPF，不用 TUN，也不用 iptables。
 
 - **Android**：Magisk / KernelSU / APatch 模块
 - **OpenWrt**：LuCI 插件 `luci-app-mihomo-ebpf`
+- **Linux**：无界面版，适合服务器、软路由和小主机
 
 安装包在 [Releases](https://github.com/liuran001/mihomo-frontends/releases/latest) 里下载。
 
@@ -19,6 +20,12 @@ Android（Termux 里，需要 root）：
 
 ```sh
 curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | su -c sh
+```
+
+Linux（Debian、Ubuntu、Arch 等使用 systemd 的发行版，x86_64 或 arm64）：
+
+```sh
+curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | sudo sh
 ```
 
 脚本会自动判断设备，装好或更新到最新版；已是最新时什么也不做。国内网络连不上 GitHub 时，换成走镜像（OpenWrt 上）：
@@ -54,11 +61,30 @@ opkg update && opkg install luci-app-mihomo-ebpf_*_all.ipk    # 24.10
 
 装好后在 LuCI 的「服务 › Mihomo」里按向导完成设置。内核和插件都能在「内核」页一键更新。
 
+## Linux 无界面版
+
+装好后会显示网页地址和随机生成的密码，用浏览器打开按向导设置；没有浏览器也可以全程用命令行：
+
+```sh
+sudo mihomoctl import 订阅链接或配置文件    # 或 sudo mihomoctl sync set 共用配置地址
+sudo mihomoctl start
+sudo mihomoctl enable                     # 开机自启
+sudo mihomoctl help                       # 其余命令
+```
+
+- **代理方式**：默认自动，支持 eBPF 时用 eBPF（需要 5.10 以上内核、BTF 与 cgroup v2），用不了时改用 TUN；也可以只开代理端口。用 `mihomoctl mode` 或在网页的「设置」里切换。
+- **作网关**：`mihomoctl gateway on`，再把其他设备的网关和 DNS 改成这台机器的地址。只有一张网卡的机器也能当旁路网关。
+- **网页**：默认只接受来自局域网和本机的访问，端口 9099。服务器在公网上时，用 SSH 转发打开：`ssh -L 9099:127.0.0.1:9099 服务器`。
+- **更新**：网页里或 `mihomoctl update`（本程序）、`mihomoctl core update`（内核），更新本程序不会中断代理。
+- **卸载**：`mihomoctl uninstall`，加 `--purge` 同时删除配置。
+
+程序在 `/opt/mihomo-linux`，配置和内核在 `/var/lib/mihomo`。
+
 ## 多台设备共用一份配置
 
-订阅、节点、策略组、规则和 DNS 上游放在一个 GitHub **私有**仓库的 `config.yaml` 里，手机、路由器、电脑都从那里取，改一处就够。
+订阅、节点、策略组、规则和 DNS 上游放在一个 GitHub **私有**仓库的 `config.yaml` 里，手机、路由器、服务器、电脑都从那里取，改一处就够。
 
-1. 手机在「设置 › 配置同步」，路由器在「服务 › Mihomo › 配置同步」，用「导出」得到去掉了本机设置的共用配置，存进私有仓库。
+1. 手机和 Linux 版在「设置 › 配置同步」，路由器在「服务 › Mihomo › 配置同步」，用「导出」得到去掉了本机设置的共用配置，存进私有仓库。
 2. 建一个只能读这个仓库的 Fine-grained token（Contents: Read-only）。
 3. 在每台设备的同一页填仓库里文件的地址和令牌，打开定时同步。
 
@@ -77,7 +103,7 @@ Windows、macOS、Linux 上用我们改过的 [Clash Party](https://github.com/l
 
 ## 开发
 
-LuCI 插件的构建与测试见 [`luci/README.md`](luci/README.md)。Magisk 模块用 `sh magisk/build.sh` 打包，测试在 `magisk/tests/`，CI 里跑的命令见 `.github/workflows/build.yml`。
+LuCI 插件的构建与测试见 [`luci/README.md`](luci/README.md)。Magisk 模块用 `sh magisk/build.sh` 打包，测试在 `magisk/tests/`，Linux 无界面版与 Magisk 模块共用后台脚本、网页和 `mihomo-webd`，只有 `linux/` 里的部分不同：先构建 WebUI，再用 `sh linux/build.sh` 打包。CI 里跑的命令见 `.github/workflows/build.yml`。
 
 ## 许可
 

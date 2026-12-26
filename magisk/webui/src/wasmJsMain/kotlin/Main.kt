@@ -193,7 +193,7 @@ fun AppIcon(packageName: String, label: String, modifier: Modifier = Modifier, l
 // ---------------- 导航 ----------------
 
 /** 主标签页。 */
-private val tabs = listOf("home" to "首页", "proxies" to "代理", "devices" to "设备", "settings" to "设置")
+private val tabs = listOf("home" to "首页", "proxies" to "代理", "devices" to "设备", "settings" to "设置").filter { !isLinux || it.first != "devices" }
 
 /** 子页面（压栈显示，带返回）。 */
 private val subPages = setOf("connections", "profile", "core", "config", "config-edit", "backups", "logs", "setup", "tailscale", "webui", "network", "substore", "sync", "enhanced", "module", "updates")
@@ -261,7 +261,7 @@ private fun MihomoApp() {
                 TextButton("重试", onClick = { phase = "checking"; attempt++ }, modifier = Modifier.fillMaxWidth())
                 TextButton("直接进入", onClick = { phase = "app" }, modifier = Modifier.fillMaxWidth())
             }
-            "wizard" -> SetupWizard(firstRun = true) { phase = "app"; navigator.go("home"); LiveOverview.invalidate() }
+            "wizard" -> SetupWizard(firstRun = true, onSync = { phase = "app"; navigator.go("sync") }) { phase = "app"; navigator.go("home"); LiveOverview.invalidate() }
             else -> AppShell(navigator)
         }
     }
@@ -285,7 +285,7 @@ private fun AppShell(navigator: Navigator) {
 
 @Composable
 private fun DesktopNavigation(navigator: Navigator) {
-    val links = tabs + listOf("connections" to "连接", "logs" to "日志", "tailscale" to "Tailscale", "webui" to "网页管理", "enhanced" to "设备控制")
+    val links = tabs + listOf("connections" to "连接", "logs" to "日志", "tailscale" to "Tailscale", "webui" to "网页管理", "enhanced" to "设备控制").filter { !isLinux || it.first != "enhanced" }
     Column(Modifier.width(216.dp).fillMaxHeight().background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("mihomo", fontWeight = FontWeight.Bold, fontSize = 26.sp, color = MiuixTheme.colorScheme.primary,
@@ -406,9 +406,9 @@ private fun AppContent(navigator: Navigator, wide: Boolean) {
         }
         if (!wide && navigator.stack.isEmpty()) {
             NavigationBar(defaultWindowInsetsPadding = false) {
-                val icons = listOf(MiuixIcons.Regular.Home, MiuixIcons.Regular.Tune, MiuixIcons.Regular.SearchDevice, MiuixIcons.Regular.Settings)
-                tabs.forEachIndexed { index, (route, title) ->
-                    NavigationBarItem(selected = navigator.tab == route, onClick = { navigator.go(route) }, icon = icons[index], label = title)
+                val icons = mapOf("home" to MiuixIcons.Regular.Home, "proxies" to MiuixIcons.Regular.Tune, "devices" to MiuixIcons.Regular.SearchDevice)
+                for ((route, title) in tabs) {
+                    NavigationBarItem(selected = navigator.tab == route, onClick = { navigator.go(route) }, icon = icons[route] ?: MiuixIcons.Regular.Settings, label = title)
                 }
             }
         }

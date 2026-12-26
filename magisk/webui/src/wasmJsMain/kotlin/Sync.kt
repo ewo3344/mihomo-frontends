@@ -127,7 +127,7 @@ fun SyncPage(onBack: () -> Unit) {
             ButtonRow(Modifier.padding(top = 4.dp)) {
                 ActionButton("立即同步", primary = true, enabled = idle && state.url.isNotEmpty() && state.hasConfig) { state.sync() }
             }
-            if (!state.hasConfig) Caption("手机上还没有配置，请先运行一次向导。")
+            if (!state.hasConfig) Caption("${hostWord}上还没有配置，请先运行一次向导。")
         }
         group("定时同步") {
             SwitchRow("定时同步", state.enabled, "仓库里的文件有变化时才更新；校验不通过或启动失败会自动恢复原来的配置", enabled = idle) { value ->
@@ -139,7 +139,7 @@ fun SyncPage(onBack: () -> Unit) {
                 enabled = idle && state.enabled) { index -> state.set(hours = hours[index]) }
         }
         item(key = "note") {
-            Caption("在手机上改的订阅、策略组和规则，会在仓库下次更新时被覆盖，请改仓库里的文件。每次更新前都有备份，可以在「配置文件与备份」里恢复。")
+            Caption("在${hostWord}上改的订阅、策略组和规则，会在仓库下次更新时被覆盖，请改仓库里的文件。每次更新前都有备份，可以在「配置文件与备份」里恢复。")
         }
         group("导出共用配置") {
             Caption("从当前配置里取出可以共用的部分，去掉本机自己的设置。第一次使用时，把它作为 config.yaml 放进你的私有仓库。里面有订阅地址，不要放进公开仓库。")

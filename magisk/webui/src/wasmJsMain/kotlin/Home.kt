@@ -415,9 +415,10 @@ fun HomePage(onNavigate: (String) -> Unit) {
         if (state.running == true) {
             item(key = "speed") { SpeedCard() }
             item(key = "kpis") { KpiGrid(onNavigate) }
-            if (state.policy?.boolean("tethering") == true) item(key = "devices") { DevicesCard(onNavigate) }
+            if (!isLinux && state.policy?.boolean("tethering") == true) item(key = "devices") { DevicesCard(onNavigate) }
             item(key = "net") { ConnectivityCard() }
-            item(key = "ebpf") { EbpfCard() }
+            // Linux 版可能用 TUN 或只开端口，这时没有 eBPF 入站
+            if (!isLinux || LiveHome.ebpf?.arr("inbounds")?.isNotEmpty() == true) item(key = "ebpf") { EbpfCard() }
             item(key = "subs") { SubsCard() }
         }
         item(key = "tools-title") { SmallTitle("常用") }
@@ -432,7 +433,7 @@ fun HomePage(onNavigate: (String) -> Unit) {
             ArrowRow("开机自启", value = when (state.policy?.let { it.boolean("autostart") }) {
                 true -> "已开启"; false -> "已关闭"; null -> "—"
             }) { onNavigate("settings") }
-            ArrowRow("共享给其它设备", value = when (state.policy?.let { it.boolean("tethering") }) {
+            ArrowRow(if (isLinux) "作为网关" else "共享给其它设备", value = when (state.policy?.let { it.boolean("tethering") }) {
                 true -> "已开启"; false -> "已关闭"; null -> "—"
             }) { onNavigate("settings") }
             val ssid = state.status?.string("current_ssid").orEmpty()
@@ -478,7 +479,7 @@ private fun HomeStatusCard(onNavigate: (String) -> Unit) {
     val line2 = when {
         !liveIdle -> liveActivity
         running == true -> LiveHome.exitNode.takeIf { it.isNotEmpty() }?.let { "出口 $it" }
-            ?: ("eBPF 透明代理" + if (state.policy?.boolean("tethering") == true) " · 共享已开启" else "")
+            ?: ((if (isLinux) "代理" else "eBPF 透明代理") + if (state.policy?.boolean("tethering") == true) (if (isLinux) " · 网关已开启" else " · 共享已开启") else "")
         state.paused -> "切换到允许的网络后自动恢复"
         else -> ""
     }
@@ -724,13 +725,13 @@ private fun ConnectivityCard() {
                 }
             }
         }
-        Text(if (home.netVia == "direct") "在模块所在设备上直连测试" else "在模块所在设备上经代理测试",
+        Text(if (home.netVia == "direct") "在${if (isLinux) "本机" else "模块所在设备"}上直连测试" else "在${if (isLinux) "本机" else "模块所在设备"}上经代理测试",
             fontSize = 11.sp, color = Tone.muted, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("出口 IP", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
-                Text("由模块所在设备查询 ipip.net 与 ipwho.is", fontSize = 11.sp, color = Tone.muted)
+                Text("由${if (isLinux) "本机" else "模块所在设备"}查询 ipip.net 与 ipwho.is", fontSize = 11.sp, color = Tone.muted)
             }
             Switch(checked = home.ipEnabled, onCheckedChange = { home.toggleIp(it) })
         }

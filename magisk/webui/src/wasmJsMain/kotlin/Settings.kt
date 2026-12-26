@@ -57,7 +57,7 @@ import top.yukonga.miuix.kmp.icon.extended.Backup
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val settingsDefaultInterfaces = listOf("ap0", "wlan1", "rndis0", "usb0", "bt-pan")
+internal val settingsDefaultInterfaces = if (isLinux) emptyList() else listOf("ap0", "wlan1", "rndis0", "usb0", "bt-pan")
 private val settingsInterfacePattern = Regex("[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}")
 private val settingsPackagePattern = Regex("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+")
 
@@ -525,7 +525,7 @@ internal object TetherPolicy {
 
     /** 共享网卡这一行右侧的简短说明。 */
     val summary: String get() = when (mode) {
-        "all" -> "全部"
+        "all" -> if (isLinux) "自动" else "全部"
         "exclude" -> if (excludes.isEmpty()) "全部" else "排除 ${excludes.joinToString("、")}"
         else -> interfaces.joinToString("、")
     }
@@ -569,7 +569,7 @@ internal object TetherPolicy {
 @Composable
 fun SettingsPage(onNavigate: (String) -> Unit) {
     val state = settingsState
-    LaunchedEffect(Unit) { state.loadOnce() }
+    LaunchedEffect(Unit) { state.loadOnce(); LinuxHost.load() }
     val draft = state.draft
     var editSsid by remember { mutableStateOf(false) }
     var dashboardError by remember { mutableStateOf("") }
@@ -588,21 +588,35 @@ fun SettingsPage(onNavigate: (String) -> Unit) {
                 return@Page
             }
             group("启动") {
-                SwitchRow("开机自启", draft.autostart, "开机后按 Wi-Fi 条件自动运行", enabled = state.editable) { value ->
+                SwitchRow("开机自启", draft.autostart, if (isLinux) "开机后自动启动代理" else "开机后按 Wi-Fi 条件自动运行", enabled = state.editable) { value ->
                     state.edit { it.copy(autostart = value) }
                 }
             }
-            group("共享代理") {
+            if (isLinux) {
+                linuxModeGroup()
+                group("网关") {
+                    SwitchRow("作为局域网网关", draft.tethering, "其他设备把网关和 DNS 改成本机地址后，也走本机的代理", enabled = state.editable) { value ->
+                        state.edit { it.copy(tethering = value) }
+                    }
+                    if (draft.tethering) ArrowRow("连接局域网的网卡", if (draft.effective.isEmpty()) "没有找到合适的网卡" else "当前：${draft.effective.replace(",", "、")}",
+                        value = TetherPolicy.summary, enabled = state.editable) {
+                        state.interfacesHost = "settings"
+                        state.showInterfaces = true
+                        if (!state.interfacesLoaded) state.discoverInterfaces()
+                    }
+                }
+            }
+            if (!isLinux) group("共享代理") {
                 ArrowRow("热点与共享设备", "Wi-Fi 热点、USB、蓝牙共享的开关，共享设备走不走代理",
                     value = if (state.saved?.tethering == true) "代理已开启" else "代理未开启") { onNavigate("devices") }
                 ArrowRow("共享高级设置", "共享方式、共享设备的 DNS 等") { onNavigate("network") }
             }
-            group("应用绕过") {
+            if (!isLinux) group("应用绕过") {
                 val count = draft.packages.settingsPackages().size
                 ArrowRow("不走代理的应用", if (count == 0) "全部应用走代理" else "银行、游戏等可在这里排除",
                     value = if (count == 0) "无" else "$count 个", enabled = state.editable) { state.openPicker() }
             }
-            group("Wi-Fi 条件") {
+            if (!isLinux) group("Wi-Fi 条件") {
                 val modes = listOf("off", "only", "exclude")
                 DropdownRow("运行条件", listOf("不限制", "仅在所列 Wi-Fi", "排除所列 Wi-Fi"), modes.indexOf(draft.wifiMode).coerceAtLeast(0),
                     summary = state.currentSsid.ifEmpty { null }?.let { "当前：$it" }, enabled = state.editable) { index ->
@@ -618,13 +632,13 @@ fun SettingsPage(onNavigate: (String) -> Unit) {
             }
             group("代理与内核") {
                 ArrowRow("内核配置", "订阅、分流规则、DNS 与透明代理参数", startIcon = MiuixIcons.Regular.Tune) { onNavigate("profile") }
-                ArrowRow("更新", "模块、内核、面板、GEO 数据、订阅与规则集", startIcon = MiuixIcons.Regular.Update) { onNavigate("updates") }
-                ArrowRow("配置同步", "订阅与规则和路由器、电脑共用一份", startIcon = MiuixIcons.Regular.Link) { onNavigate("sync") }
-                ArrowRow("Sub-Store", "合并、筛选多个机场订阅后交给内核", startIcon = MiuixIcons.Regular.Backup) { onNavigate("substore") }
+                ArrowRow("更新", (if (isLinux) "本程序" else "模块") + "、内核、面板、GEO 数据、订阅与规则集", startIcon = MiuixIcons.Regular.Update) { onNavigate("updates") }
+                ArrowRow("配置同步", "订阅与规则和${if (isLinux) "手机、" else ""}路由器、电脑共用一份", startIcon = MiuixIcons.Regular.Link) { onNavigate("sync") }
+                if (!isLinux) ArrowRow("Sub-Store", "合并、筛选多个机场订阅后交给内核", startIcon = MiuixIcons.Regular.Backup) { onNavigate("substore") }
             }
             group("远程访问") {
-                ArrowRow("网页管理", "在其它设备的浏览器里管理本模块", startIcon = MiuixIcons.Regular.Link) { onNavigate("webui") }
-                ArrowRow("设备控制", "增强功能：短信、电量、热点、终端与屏幕", startIcon = MiuixIcons.Regular.Tune) { onNavigate("enhanced") }
+                ArrowRow("网页管理", if (isLinux) "网页的端口、密码与允许的来源" else "在其它设备的浏览器里管理本模块", startIcon = MiuixIcons.Regular.Link) { onNavigate("webui") }
+                if (!isLinux) ArrowRow("设备控制", "增强功能：短信、电量、热点、终端与屏幕", startIcon = MiuixIcons.Regular.Tune) { onNavigate("enhanced") }
                 ArrowRow("Tailscale", "在外网安全访问本机与家里的设备", startIcon = MiuixIcons.Regular.Layers) { onNavigate("tailscale") }
                 ArrowRow("zashboard 面板", if (Dashboard.opening) "正在打开…" else "功能更全的代理面板，在浏览器里打开",
                     startIcon = MiuixIcons.Regular.Info) {
@@ -661,7 +675,7 @@ fun SettingsPage(onNavigate: (String) -> Unit) {
 @Composable
 private fun SettingsInterfaceSheet(state: SettingsState, host: String) {
     val draft = state.draft
-    Sheet(show = state.showInterfaces && state.interfacesHost == host, title = "共享网卡", onDismissRequest = {
+    Sheet(show = state.showInterfaces && state.interfacesHost == host, title = if (isLinux) "连接局域网的网卡" else "共享网卡", onDismissRequest = {
         state.showInterfaces = false
         if (host == "devices") state.applyInterfaceDraft()
     }) {
@@ -670,17 +684,19 @@ private fun SettingsInterfaceSheet(state: SettingsState, host: String) {
             state.interfaceError?.let { Banner(it, BannerKind.Error) }
             val mode = draft?.tetherMode ?: "only"
             TabRowWithContour(
-                tabs = listOf("全部网卡", "仅所选", "排除所选"),
+                tabs = listOf(if (isLinux) "自动" else "全部网卡", "仅所选", "排除所选"),
                 selectedTabIndex = settingsTetherModes.indexOf(mode).coerceAtLeast(0),
                 onTabSelected = { state.setTetherMode(settingsTetherModes[it]) },
             )
             Spacer(Modifier.height(12.dp))
             val selected = draft?.pickedNames().orEmpty()
-            val known = state.interfaces.filter { !it.upstream }
+            // Linux 上只有一张网卡时，它既是出口也连着局域网
+            val known = state.interfaces.filter { isLinux || !it.upstream }
             val names = (selected + known.map { it.name } + settingsDefaultInterfaces).distinct()
             val effective = draft?.effective?.takeIf { it.isNotEmpty() && state.saved?.tetherMode == "all" }
             if (mode == "all") {
-                Text("热点、USB、蓝牙等所有共享网卡上连入的设备都走代理，之后新出现的共享网卡也会自动接管。" +
+                Text((if (isLinux) "自动选择连接局域网的网卡：有多张时不含上网的那张，只有一张时就用它。"
+                    else "热点、USB、蓝牙等所有共享网卡上连入的设备都走代理，之后新出现的共享网卡也会自动接管。") +
                     (effective?.let { "\n当前接管：${it.replace(",", "、")}" } ?: ""),
                     fontSize = 13.sp, color = Tone.muted)
             } else // 网卡多时列表在弹窗内滚动，底部说明保持可见
@@ -689,7 +705,8 @@ private fun SettingsInterfaceSheet(state: SettingsState, host: String) {
                 for (name in names) {
                     val info = known.firstOrNull { it.name == name }
                     val summary = listOfNotNull(
-                        when (info?.kind) { "wifi" -> "热点"; "usb" -> "USB"; "bluetooth" -> "蓝牙"; "ethernet" -> "有线"; else -> null },
+                        if (isLinux && info?.upstream == true) "上网出口" else null,
+                        when (info?.kind) { "wifi" -> if (isLinux) "Wi-Fi" else "热点"; "usb" -> "USB"; "bluetooth" -> "蓝牙"; "ethernet" -> "有线"; else -> null },
                         when { info == null -> "未出现"; info.state == "up" -> "已连接"; else -> "未启用" },
                         if (info?.suggested == true) "推荐" else null,
                     ).joinToString(" · ")
@@ -697,7 +714,7 @@ private fun SettingsInterfaceSheet(state: SettingsState, host: String) {
                         summary = summary, enabled = state.editable)
                 }
             }
-            if (mode != "all") Text(if (mode == "exclude") "勾选的网卡上连入的设备直接上网，其余共享网卡（包括之后新出现的）都走代理。"
+            if (mode != "all") Text(if (mode == "exclude") "勾选的网卡上连入的设备直接上网，其余${if (isLinux) "局域网" else "共享"}网卡（包括之后新出现的）都走代理。"
                 else "只有经由勾选网卡连入的设备流量会被代理。", fontSize = 13.sp, color = Tone.muted,
                 modifier = Modifier.padding(top = 12.dp))
         }

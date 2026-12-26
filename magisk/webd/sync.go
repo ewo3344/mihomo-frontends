@@ -63,7 +63,7 @@ var (
 	githubFile     = regexp.MustCompile(`^/(?:blob|raw)/([^/]+/.+)$`)
 	githubTree     = regexp.MustCompile(`^/tree/([^/]+)$`)
 	errSyncGitHub  = errors.New("请填写仓库地址，或仓库里配置文件的地址")
-	errSyncNoSetup = errors.New("手机上还没有配置，请先完成首次设置")
+	errSyncNoSetup = errors.New("还没有配置，请先完成首次设置")
 	syncNow        = time.Now
 )
 
@@ -170,7 +170,7 @@ func syncStatus(env toolEnv) (obj, error) {
 	}
 	_, err := os.Stat(env.config())
 	return okObj(field{"enabled", state.Enabled}, field{"url", state.URL}, field{"has_token", state.Token != ""},
-		field{"hours", state.Hours}, field{"last", state.Last}, field{"next", next}, field{"has_config", err == nil}), nil
+		field{"hours", state.Hours}, field{"last", state.Last}, field{"next", next}, field{"has_config", err == nil || onLinux()}), nil
 }
 
 // syncSet：令牌为空表示不改，clear_token 为真时删除；换到别的网站时旧令牌自动删除，不会发给新网站
@@ -363,8 +363,8 @@ func syncFetch(env toolEnv, remote string, auto bool) (obj, error) {
 	if auto && !state.Enabled {
 		return okObj(field{"unchanged", true}), nil
 	}
-	if _, err := os.Stat(env.config()); err != nil {
-		return nil, errSyncNoSetup
+	if _, err := env.localConfig(); err != nil {
+		return nil, err
 	}
 	// 先排好下一次：中途被系统结束时不会每次巡检都重来
 	if err := scheduleSync(env, state, state.interval()); err != nil {
@@ -393,16 +393,16 @@ func syncMerge(env toolEnv, remote, out string) (obj, error) {
 	if err != nil {
 		return nil, err
 	}
-	local, err := os.ReadFile(env.config())
+	local, err := env.localConfig()
 	if err != nil {
-		return nil, errSyncNoSetup
+		return nil, err
 	}
-	merged, err := mergeShared(string(data), string(local), env.data)
+	merged, err := mergeShared(string(data), local, env.data)
 	if err != nil {
 		_ = recordSync(env, hashOf(data), syncLast{Error: err.Error()})
 		return nil, err
 	}
-	if merged == string(local) {
+	if merged == local {
 		return okObj(field{"unchanged", true}), recordSync(env, hashOf(data), syncLast{OK: true, Unchanged: true})
 	}
 	return okObj(field{"merged", true}), writeFileAtomic(out, "", []byte(merged), 0o600)

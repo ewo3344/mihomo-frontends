@@ -81,14 +81,14 @@ fun NetworkPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             group("本机", "local") {
                 for (id in localFields) byId[id]?.let { field -> ConfigFieldRow(field, state.value(field)) { editing = field } }
             }
-            group("热点 / USB 共享的设备", "shared") {
-                ArrowRow("共享给其它设备", "开关与共享网卡在「设备」页",
+            group(if (isLinux) "作为网关时" else "热点 / USB 共享的设备", "shared") {
+                if (!isLinux) ArrowRow("共享给其它设备", "开关与共享网卡在「设备」页",
                     value = when (tethering) { true -> "已开启"; false -> "已关闭"; null -> "" }) { onNavigate("devices") }
-                ArrowRow("共享设备", "按设备 MAC 或 IP 选择走不走代理（黑 / 白名单）") { onNavigate("devices") }
+                if (!isLinux) ArrowRow("共享设备", "按设备 MAC 或 IP 选择走不走代理（黑 / 白名单）") { onNavigate("devices") }
                 for (id in sharedFields) byId[id]?.let { field -> ConfigFieldRow(field, state.value(field)) { editing = field } }
             }
             item(key = "note") {
-                Caption("这里的选项一般不用改。遇到问题时：热点能上网却不走代理，把共享设备接管方式换成 socket_assign；ping 域名不通，把本机接管方式换成 tc。")
+                Caption((if (isLinux) "只对 eBPF 方式有效。" else "") + "这里的选项一般不用改。遇到问题时：${if (isLinux) "其他设备" else "热点"}能上网却不走代理，把共享设备接管方式换成 socket_assign；ping 域名不通，把本机接管方式换成 tc。")
             }
         }
         if (state.dirty) {

@@ -631,7 +631,7 @@ fun LogsPage(onBack: () -> Unit) {
     val report = state.diagnostics
     Sheet(show = report != null, title = "诊断信息", onDismissRequest = { state.diagnostics = null }) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("包含设备、Root、模块与内核版本、网络状态和最近日志。订阅链接、密钥、UUID 与公网地址已隐去，反馈问题时整段粘贴即可。",
+            Text((if (isLinux) "包含系统、程序" else "包含设备、Root、模块") + "与内核版本、网络状态和最近日志。订阅链接、密钥、UUID 与公网地址已隐去，反馈问题时整段粘贴即可。",
                 fontSize = 13.sp, lineHeight = 18.sp, color = Tone.muted)
             androidx.compose.foundation.text.selection.SelectionContainer {
                 Text(report.orEmpty(), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
@@ -662,7 +662,7 @@ private object ToolsModule {
     var current by mutableStateOf<JsonObject?>(null)
     var latest by mutableStateOf<JsonObject?>(null)
 
-    fun refresh() = work.run("读取模块版本中…") {
+    fun refresh() = work.run("读取版本中…") {
         current = request("moduleCurrent")
         status = ""
     }
@@ -697,7 +697,7 @@ private object ToolsModule {
                 return@run
             }
         }
-        status = "已安装 $version；如页面未更新，请重新打开模块网页"
+        status = "已安装 $version；如页面未更新，请重新打开${if (isLinux) "网页" else "模块网页"}"
     }
 }
 
@@ -705,7 +705,7 @@ private object ToolsModule {
 fun ModuleUpdatePage(onBack: () -> Unit) {
     val state = ToolsModule
     LaunchedEffect(Unit) { if (state.current == null) state.refresh() }
-    Page(title = "模块更新", navigationIcon = { BackIcon(onBack) }) {
+    Page(title = if (isLinux) "程序更新" else "模块更新", navigationIcon = { BackIcon(onBack) }) {
         workBanner(state.work)
         if (toolsActiveWork === state.work && state.work.longDownload) item(key = "progress") {
             LinearProgressIndicator(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp).fillMaxWidth())
@@ -717,7 +717,7 @@ fun ModuleUpdatePage(onBack: () -> Unit) {
                 InfoRow("最新版本", latest.string("latest").ifBlank { "未知" },
                     valueColor = if (latest.boolean("update_available")) Tone.warning else Tone.success)
             }
-            Caption("升级后立即生效，不用重启手机；代理不会中断")
+            Caption(if (isLinux) "更新网页与后台程序，不影响正在运行的代理" else "升级后立即生效，不用重启手机；代理不会中断")
         }
         item(key = "actions") {
             ButtonRow {

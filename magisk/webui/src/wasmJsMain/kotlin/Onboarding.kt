@@ -343,7 +343,7 @@ internal object SetupState {
             stage("运行设置") {
                 val current = request("policyGet").setupPolicy()
                 request("policySet", JsonObject(current + json("autostart" to autostart, "tethering" to tethering)))
-                listOf(if (autostart) "开机自启" else null, if (tethering) "共享代理" else null).filterNotNull()
+                listOf(if (autostart) "开机自启" else null, if (tethering) (if (isLinux) "网关" else "共享代理") else null).filterNotNull()
                     .joinToString("、").ifEmpty { "保持默认" }
             }
             if (startNow) stage("启动服务") {
@@ -365,7 +365,7 @@ internal object SetupState {
 }
 
 @Composable
-fun SetupWizard(firstRun: Boolean, onExit: () -> Unit) {
+fun SetupWizard(firstRun: Boolean, onSync: (() -> Unit)? = null, onExit: () -> Unit) {
     val state = SetupState
     LaunchedEffect(Unit) { state.start() }
     val titles = listOf("检测本机", "配置来源", "本机优化", "运行偏好", "应用")
@@ -390,7 +390,7 @@ fun SetupWizard(firstRun: Boolean, onExit: () -> Unit) {
             banner(state.busy, BannerKind.Progress, "busy")
             banner(state.error, BannerKind.Error, "error")
             when (state.step) {
-                0 -> setupHost()
+                0 -> setupHost(onSync)
                 1 -> setupSource()
                 2 -> setupOptimize()
                 3 -> setupPreferences()
@@ -443,19 +443,20 @@ private fun SetupProgress(step: Int, total: Int) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.setupHost() {
+private fun androidx.compose.foundation.lazy.LazyListScope.setupHost(onSync: (() -> Unit)?) {
     val state = SetupState
     val host = state.host
     item(key = "intro") {
-        Caption("mihomo 通过 eBPF 透明代理接管本机与共享设备的流量。向导会检测本机环境、导入你的配置，并自动调整为适合手机的设置。")
+        Caption(if (isLinux) "向导会检测本机环境、导入你的配置，并自动调整为适合本机的设置。"
+            else "mihomo 通过 eBPF 透明代理接管本机与共享设备的流量。向导会检测本机环境、导入你的配置，并自动调整为适合手机的设置。")
     }
     if (host != null) {
         group("本机", "host") {
-            InfoRow("设备", listOf(host.string("model"), "Android ${host.string("android")}").filter { it.isNotBlank() }.joinToString(" · "))
-            InfoRow("内核", host.string("kernel").substringBefore('-').ifBlank { "未知" },
+            InfoRow(if (isLinux) "系统" else "设备", listOf(host.string("model"), if (isLinux) "" else "Android ${host.string("android")}").filter { it.isNotBlank() }.joinToString(" · "))
+            InfoRow("系统内核", host.string("kernel").substringBefore('-').ifBlank { "未知" },
                 valueColor = if (host.boolean("kernel_ok")) Tone.muted else Tone.warning)
             InfoRow("eBPF 支持", if (state.ebpfReady) "可用" else "可能不可用",
-                summary = if (state.ebpfReady) null else "需要 5.10+ 内核、BTF 与 cgroup v2；不满足时服务可能无法启动",
+                summary = if (state.ebpfReady) null else if (isLinux) "会改用 TUN 方式" else "需要 5.10+ 内核、BTF 与 cgroup v2；不满足时服务可能无法启动",
                 valueColor = if (state.ebpfReady) Tone.success else Tone.warning)
             InfoRow("IPv6", if (host.boolean("ipv6")) "可用" else "无 IPv6 出口")
             InfoRow("内存", host.string("mem_mb").toLongOrNull()?.let { "${(it + 512) / 1024} GB" } ?: "—")
@@ -476,6 +477,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupHost() {
     }
     if (state.downloading) item(key = "dl") {
         LinearProgressIndicator(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp).fillMaxWidth())
+    }
+    // 其他设备已经在用配置同步时，不必再走一遍导入
+    if (isLinux && onSync != null && !state.hasConfig && state.coreInstalled) group("已有共用配置", "from-sync") {
+        ArrowRow("从配置同步开始", "填写仓库地址和令牌，直接使用和其他设备相同的配置", enabled = state.busy.isEmpty()) { state.skipWizard(onSync) }
     }
     if (state.host == null && state.busy.isEmpty()) item(key = "retry") {
         ButtonRow { ActionButton("重新检测", primary = true) { state.probe() } }
@@ -531,8 +536,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupSource() {
     }
     item(key = "hint") {
         Caption(if (state.source == SetupSource.Template)
-            "模板内容：按地区自动选择的 Smart 策略组、国内直连与国外代理分流、广告拦截与 zashboard 面板；与手机运行相关的调整会在下一步列出，可逐项取消。"
-        else "导入后会保留你的节点、策略组与规则，只调整与手机运行相关的设置；每一项都会在下一步列出，可逐项取消。")
+            "模板内容：按地区自动选择的 Smart 策略组、国内直连与国外代理分流、广告拦截与 zashboard 面板；与${hostWord}运行相关的调整会在下一步列出，可逐项取消。"
+        else "导入后会保留你的节点、策略组与规则，只调整与${hostWord}运行相关的设置；每一项都会在下一步列出，可逐项取消。")
     }
 }
 
@@ -596,11 +601,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupPreferences() {
     val state = SetupState
     group("运行", "run") {
         SwitchRow("开机自启", state.autostart, "开机后自动启动代理") { state.autostart = it }
-        SwitchRow("共享代理", state.tethering, "热点、USB、蓝牙共享的设备也走代理") { state.tethering = it }
+        SwitchRow(if (isLinux) "作为局域网网关" else "共享代理", state.tethering,
+            if (isLinux) "其他设备把网关和 DNS 改成本机地址后，也走本机的代理" else "热点、USB、蓝牙共享的设备也走代理") { state.tethering = it }
         SwitchRow("完成后立即启动", state.startNow) { state.startNow = it }
     }
     item(key = "later") {
-        Caption("不走代理的应用、Wi-Fi 条件、DNS 与 eBPF 细节可在完成后到「设置」中调整。")
+        Caption(if (isLinux) "代理方式、网关网卡与 DNS 等可在完成后到「设置」中调整。" else "不走代理的应用、Wi-Fi 条件、DNS 与 eBPF 细节可在完成后到「设置」中调整。")
     }
 }
 

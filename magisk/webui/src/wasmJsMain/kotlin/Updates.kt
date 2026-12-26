@@ -83,9 +83,9 @@ fun UpdatesPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         banner(if (data.running.isNotEmpty()) "正在更新…" else "", BannerKind.Progress, "busy")
         banner(data.result, if (data.failed) BannerKind.Error else BannerKind.Success, "result")
         group("程序") {
-            ArrowRow("模块", "检查并升级本模块，升级后立即生效", startIcon = MiuixIcons.Regular.Update) { onNavigate("module") }
+            ArrowRow(if (isLinux) "本程序" else "模块", if (isLinux) "网页与后台程序" else "检查并升级本模块，升级后立即生效", startIcon = MiuixIcons.Regular.Update) { onNavigate("module") }
             ArrowRow("mihomo 内核", "下载、更新或回滚内核", startIcon = MiuixIcons.Regular.Update) { onNavigate("core") }
-            ArrowRow("Sub-Store", "后端与网页前端的安装和更新", startIcon = MiuixIcons.Regular.Backup) { onNavigate("substore") }
+            if (!isLinux) ArrowRow("Sub-Store", "后端与网页前端的安装和更新", startIcon = MiuixIcons.Regular.Backup) { onNavigate("substore") }
         }
         group("面板与数据") {
             if (!serviceOn) Caption("以下更新由运行中的内核下载，请先启动服务。", Tone.warning)

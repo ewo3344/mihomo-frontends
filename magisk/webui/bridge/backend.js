@@ -1,10 +1,13 @@
 (function (root) {
   'use strict';
 
-  const DATA = '/data/adb/mihomo';
+  // Linux 无界面版（linux/build.sh）打包时在 <html> 上写 data-platform
+  const LINUX = !!root.document && !!root.document.documentElement && !!root.document.documentElement.dataset
+    && root.document.documentElement.dataset.platform === 'linux';
+  const DATA = LINUX ? '/var/lib/mihomo' : '/data/adb/mihomo';
   const CONFIG = DATA + '/config.yaml';
   const SH = 'sh /data/adb/modules/mihomo-ebpf/scripts/';
-  const DEFAULT_INTERFACES = 'ap0,wlan1,rndis0,usb0,bt-pan';
+  const DEFAULT_INTERFACES = LINUX ? '' : 'ap0,wlan1,rndis0,usb0,bt-pan';
   const MAX_CONFIG_BASE64 = 120000;
   const PACKAGE_NAME = /^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*(?![\s\S])/;
   const callbacks = new Map();
@@ -107,7 +110,7 @@
   }
 
   // 网页管理（mihomo-webd）：没有 ksu 时经同源 api/run 调用脚本子命令；只允许 SCRIPTS 中的脚本，不执行任意 shell。
-  const SCRIPTS = ['apply.sh', 'backup.sh', 'core.sh', 'discovery.sh', 'host.sh', 'mihomo.sh', 'module-update.sh', 'onboarding.sh', 'policy.sh', 'substore.sh', 'sync.sh', 'tailscale.sh', 'webui.sh'];
+  const SCRIPTS = ['apply.sh', 'backup.sh', 'core.sh', 'discovery.sh', 'host.sh', 'machine.sh', 'mihomo.sh', 'module-update.sh', 'onboarding.sh', 'policy.sh', 'substore.sh', 'sync.sh', 'tailscale.sh', 'webui.sh'];
   const ENV_NAMES = ['MIHOMO_SECRET', 'MIHOMO_API_TIMEOUT'];
 
   function remoteMode() {
@@ -791,7 +794,7 @@
       text(payload.tethering_exclude, 'tethering_exclude');
       if (payload.tethering_exclude && payload.tethering_exclude.split(',').some((name) => !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}(?![\s\S])/.test(name))) throw new Error('排除网卡须为逗号分隔的有效网卡名称');
     }
-    if (payload.tethering_interfaces.split(',').some((name) => !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}(?![\s\S])/.test(name))) throw new Error('接口须为逗号分隔的有效网卡名称');
+    if (payload.tethering_interfaces && payload.tethering_interfaces.split(',').some((name) => !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}(?![\s\S])/.test(name))) throw new Error('接口须为逗号分隔的有效网卡名称');
     if (payload.bypass_packages.split('\n').some((name) => name && (!PACKAGE_NAME.test(name) || !name.includes('.')))) throw new Error('包名格式无效');
     if (payload.wifi_ssids.split('\n').some((name) => new TextEncoder().encode(name).length > 32)) throw new Error('SSID 不能超过 32 字节');
   }
@@ -918,6 +921,10 @@
     b64encode(payload.bypass_packages), payload.wifi_mode, b64encode(payload.wifi_ssids),
     ...(payload.tethering_mode === undefined ? [] : [payload.tethering_mode, b64encode(payload.tethering_exclude)]),
   ], 120000));
+  // 仅 Linux 版：透明代理方式（自动、eBPF、TUN、仅端口）与本机能力
+  register('machineGet', [], noValidation, () => shJson('machine.sh', ['get'], 15000));
+  register('machineSet', ['mode'], (payload) => oneOf(payload.mode, ['auto', 'ebpf', 'tun', 'off'], '代理方式'),
+    (payload) => shJson('machine.sh', ['set', payload.mode], 120000));
   register('controller', ['path', 'method', 'body'], validController, controller);
   register('policySsid', [], noValidation, () => shJson('policy.sh', ['ssid'], 15000));
   register('apps', ['refresh'], (payload) => boolean(payload.refresh, 'refresh', true), (payload) => getInstalledApps(payload.refresh));
@@ -931,7 +938,7 @@
   }));
 
   const engine = () => {
-    if (!root.mihomoConfig) throw new Error('配置引擎未加载，请重新安装完整模块');
+    if (!root.mihomoConfig) throw new Error('配置引擎未加载，请重新安装完整的安装包');
     return root.mihomoConfig;
   };
   register('hostProbe', [], noValidation, () => shJson('host.sh', ['probe'], 20000));
@@ -1129,7 +1136,7 @@
     text(payload.text, 'text');
     if (!payload.text || payload.text.length > 1024) throw new Error('二维码内容须为 1–1024 个字符');
   }, async (payload) => {
-    if (typeof root.qrcode !== 'function') throw new Error('二维码组件未加载，请重新安装完整模块');
+    if (typeof root.qrcode !== 'function') throw new Error('二维码组件未加载，请重新安装完整的安装包');
     const code = root.qrcode(0, 'M');
     code.addData(payload.text, 'Byte');
     code.make();
@@ -1278,7 +1285,7 @@
 
   register('diagnostics', [], noValidation, async () => {
     const [info, status] = await Promise.all([run('host.sh', ['diag'], 30000), readStatus('').catch(() => null)]);
-    const lines = ['# mihomo-ebpf 诊断信息', '时间: ' + new Date().toISOString()];
+    const lines = [LINUX ? '# mihomo Linux 版诊断信息' : '# mihomo-ebpf 诊断信息', '时间: ' + new Date().toISOString()];
     if (status) lines.push('服务: ' + (status.running ? '运行中' : '未运行') + (status.paused ? '（Wi-Fi 条件暂停）' : '') + (status.uptime ? '，已运行 ' + status.uptime + ' 秒' : ''));
     return { ok: true, content: redact(lines.join('\n') + '\n' + String(info.stdout || '')).slice(0, 200000) };
   });

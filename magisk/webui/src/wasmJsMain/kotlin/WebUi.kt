@@ -338,7 +338,7 @@ fun WebUiPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         banner(state.notice, BannerKind.Success, "notice")
         if (!state.loaded) return@Page
         if (!state.installed) {
-            item(key = "missing") { Caption("模块里缺少 mihomo-webd，请重新安装完整的模块包。", Tone.warning) }
+            item(key = "missing") { Caption("缺少 mihomo-webd，请重新安装完整的安装包。", Tone.warning) }
             return@Page
         }
         if (state.remote) {
@@ -349,7 +349,8 @@ fun WebUiPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             }
         }
         group(null, "main") {
-            SwitchRow("启用网页管理", current.enabled, "在电脑或其它手机的浏览器里管理模块，功能与这里相同", enabled = idle) {
+            // Linux 版只有网页这一个界面，关掉后只能用命令行重新打开，所以不在这里提供开关
+            if (!isLinux) SwitchRow("启用网页管理", current.enabled, "在电脑或其它手机的浏览器里管理模块，功能与这里相同", enabled = idle) {
                 if (!it && state.remote) confirmDisable = true else state.setEnabled(it)
             }
             InfoRow("服务状态", when {
@@ -373,7 +374,7 @@ fun WebUiPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             }
             ArrowRow("登录有效期", "超过后需要重新输入密码", value = "${current.sessionHours} 小时", enabled = quiet) { editHours = true }
         }
-        group("增强功能", "enhanced") {
+        if (!isLinux) group("增强功能", "enhanced") {
             SwitchRow("启用增强功能", current.enhanced,
                 when {
                     !state.sessionLoaded -> "正在确认访问方式"
@@ -445,9 +446,10 @@ fun WebUiPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
         item(key = "note") {
             if (current.enabled && !(current.requirePassword && current.hasPassword)) {
-                Caption("当前免密：本机任何应用${if (current.lan) "和同一网络里的任何设备" else ""}都能以 root 权限管理本模块。只在可信环境下这样用，建议设置密码。", Tone.warning)
+                Caption("当前免密：本机任何应用${if (current.lan) "和同一网络里的任何设备" else ""}都能以 root 权限管理${if (isLinux) "本机的代理" else "本模块"}。只在可信环境下这样用，建议设置密码。", Tone.warning)
             } else {
-                Caption("网页管理的权限与本应用相同（root），只在可信网络中开启，并设置足够长的密码。")
+                Caption(if (isLinux) "登录后能以 root 权限管理本机的代理，请设置足够长的密码。忘记密码时在本机运行 sudo mihomoctl password。"
+                    else "网页管理的权限与本应用相同（root），只在可信网络中开启，并设置足够长的密码。")
             }
         }
     }
@@ -509,7 +511,7 @@ fun WebUiPage(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         state.setEnhanced(json("password" to ""))
     }
     ConfirmDialog(show = confirmDisable, title = "停止网页管理",
-        summary = "当前页面正是经网页管理打开的，停止后会立即断开，之后只能在手机上的管理器里重新开启。",
+        summary = "当前页面正是经网页管理打开的，停止后会立即断开，之后只能${if (isLinux) "在本机运行 mihomoctl web on" else "在手机上的管理器里"}重新开启。",
         confirm = "停止", danger = true, onDismiss = { confirmDisable = false }) {
         confirmDisable = false
         state.setEnabled(false)

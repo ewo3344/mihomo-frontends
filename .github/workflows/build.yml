@@ -59,6 +59,7 @@ jobs:
           sh magisk/tests/host-webui.sh
           sh magisk/tests/live-update.sh
           sh magisk/tests/sync.sh
+          sh linux/tests/scripts.sh
       - name: 构建 Compose Miuix Wasm WebUI
         working-directory: magisk/webui
         run: sh ./gradlew --no-daemon wasmJsBrowserDistribution
@@ -71,6 +72,16 @@ jobs:
         with:
           name: magisk-module
           path: dist/*-magisk-*.zip
+          if-no-files-found: error
+      - name: 打包 Linux 无界面版
+        run: sh linux/build.sh
+      - name: 在本机真实安装 Linux 版并测试
+        run: sudo env ALLOW_INSTALL=1 sh linux/tests/install.sh dist/mihomo-linux-amd64-*.tar.gz
+      - name: 上传 Linux 版
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/mihomo-linux-*.tar.gz
           if-no-files-found: error
 
   luci:
@@ -130,6 +141,7 @@ jobs:
             artifacts/magisk-module/*.zip
             artifacts/luci-apk/*.apk
             artifacts/luci-apk/*.ipk
+            artifacts/linux/*.tar.gz
             release/update.json
             release/changelog.md
             scripts/install.sh
