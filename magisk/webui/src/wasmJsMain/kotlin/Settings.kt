@@ -619,6 +619,7 @@ fun SettingsPage(onNavigate: (String) -> Unit) {
             group("代理与内核") {
                 ArrowRow("内核配置", "订阅、分流规则、DNS 与透明代理参数", startIcon = MiuixIcons.Regular.Tune) { onNavigate("profile") }
                 ArrowRow("更新", "模块、内核、面板、GEO 数据、订阅与规则集", startIcon = MiuixIcons.Regular.Update) { onNavigate("updates") }
+                ArrowRow("配置同步", "订阅与规则和路由器、电脑共用一份", startIcon = MiuixIcons.Regular.Link) { onNavigate("sync") }
                 ArrowRow("Sub-Store", "合并、筛选多个机场订阅后交给内核", startIcon = MiuixIcons.Regular.Backup) { onNavigate("substore") }
             }
             group("远程访问") {

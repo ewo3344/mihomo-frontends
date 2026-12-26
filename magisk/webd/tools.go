@@ -7,6 +7,7 @@ package main
 //	mihomo-webd module    -data DIR -moddir DIR check|upgrade [force]|current
 //	mihomo-webd tailscale -data DIR state DIR|login CTL PATH NAME [SECONDS]
 //	mihomo-webd net       -data DIR netcheck|exitip
+//	mihomo-webd sync      -data DIR status|set|export|download|merge|record   （见 sync.go）
 //	mihomo-webd release   -data DIR tag REPO|node REPO ARCH MAJOR   （输出纯文本，供 substore.sh 使用）
 //
 // 网络下载仍交给 curl：CGO 关闭的 Go 程序在 Android 上读不到 /etc/resolv.conf，内核没运行时自己解析域名不可靠；
@@ -127,6 +128,7 @@ func runTool(name string, argv []string) bool {
 		"module":    moduleCommand,
 		"tailscale": tailscaleCommand,
 		"net":       netCommand,
+		"sync":      syncCommand,
 	}
 	command, isJSON := commands[name]
 	if !isJSON && name != "release" {

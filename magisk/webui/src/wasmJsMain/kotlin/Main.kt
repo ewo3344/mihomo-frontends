@@ -196,7 +196,7 @@ fun AppIcon(packageName: String, label: String, modifier: Modifier = Modifier, l
 private val tabs = listOf("home" to "首页", "proxies" to "代理", "devices" to "设备", "settings" to "设置")
 
 /** 子页面（压栈显示，带返回）。 */
-private val subPages = setOf("connections", "profile", "core", "config", "config-edit", "backups", "logs", "setup", "tailscale", "webui", "network", "substore", "enhanced", "module", "updates")
+private val subPages = setOf("connections", "profile", "core", "config", "config-edit", "backups", "logs", "setup", "tailscale", "webui", "network", "substore", "sync", "enhanced", "module", "updates")
 
 private class Navigator {
     var tab by mutableStateOf("home")
@@ -395,6 +395,7 @@ private fun AppContent(navigator: Navigator, wide: Boolean) {
                     "logs" -> LogsPage(onBack = back)
                     "tailscale" -> TailscalePage(onBack = back)
                     "substore" -> SubStorePage(onBack = back)
+                    "sync" -> SyncPage(onBack = back)
                     "webui" -> WebUiPage(onBack = back, onNavigate = navigator::go)
                     "network" -> NetworkPage(onBack = back, onNavigate = navigator::go)
                     "devices" -> DevicesPage(onBack = null, onNavigate = navigator::go)

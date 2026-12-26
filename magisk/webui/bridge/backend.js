@@ -107,7 +107,7 @@
   }
 
   // 网页管理（mihomo-webd）：没有 ksu 时经同源 api/run 调用脚本子命令；只允许 SCRIPTS 中的脚本，不执行任意 shell。
-  const SCRIPTS = ['apply.sh', 'backup.sh', 'core.sh', 'discovery.sh', 'host.sh', 'mihomo.sh', 'module-update.sh', 'onboarding.sh', 'policy.sh', 'substore.sh', 'tailscale.sh', 'webui.sh'];
+  const SCRIPTS = ['apply.sh', 'backup.sh', 'core.sh', 'discovery.sh', 'host.sh', 'mihomo.sh', 'module-update.sh', 'onboarding.sh', 'policy.sh', 'substore.sh', 'sync.sh', 'tailscale.sh', 'webui.sh'];
   const ENV_NAMES = ['MIHOMO_SECRET', 'MIHOMO_API_TIMEOUT'];
 
   function remoteMode() {
@@ -1345,6 +1345,23 @@
     for (const item of items(collectionsText)) if (item && typeof item.name === 'string') list.push({ kind: 'collection', name: item.name, title: item.displayName || item['display-name'] || item.name, url: link('collection', item.name) });
     return { ok: true, list };
   });
+
+  // 配置同步：从私有仓库取共用配置，与本机设置合并后应用；令牌只写不读
+  const SYNC_HOURS = [1, 3, 6, 12, 24];
+  register('syncStatus', [], noValidation, () => shJson('sync.sh', ['status']));
+  register('syncSet', ['enabled', 'url', 'token', 'clearToken', 'hours'], (payload) => {
+    boolean(payload.enabled, 'enabled');
+    boolean(payload.clearToken, 'clearToken', true);
+    payload.url = text(payload.url, 'url', true);
+    payload.token = text(payload.token, 'token', true);
+    if (payload.url && (!/^https?:\/\/[^\s"'\\]+$/.test(payload.url) || payload.url.length > 2048)) throw new Error('地址须为 https 链接');
+    if (payload.token && !/^[A-Za-z0-9_.~+/=-]{1,512}$/.test(payload.token)) throw new Error('令牌含有无效字符');
+    oneOf(payload.hours, SYNC_HOURS, '同步间隔');
+  }, (payload) => shJson('sync.sh', ['set', b64encode(JSON.stringify({
+    enabled: payload.enabled, url: payload.url, token: payload.token, clear_token: payload.clearToken === true, hours: payload.hours,
+  }))]));
+  register('syncRun', [], noValidation, () => shJson('sync.sh', ['run'], 240000));
+  register('syncExport', [], noValidation, () => shJson('sync.sh', ['export'], 30000));
 
   // 一键更新面板：内核按 external-ui-url 重新下载并解压到 external-ui 目录
   register('dashboardUpgrade', [], noValidation, async () => {

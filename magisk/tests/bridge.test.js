@@ -257,6 +257,7 @@ test('every operation rejects unknown parameters before executing or fetching', 
     'status', 'coreGetSet', 'coreUpdate', 'coreCheck', 'coreRollback', 'backups', 'policyGet', 'discoveryInterfaces', 'netCheck', 'exitIp',
     'service', 'coreInfo', 'coreSet', 'configRead', 'validate', 'apply', 'backupDel', 'backupRestore',
     'backupRead', 'logs', 'policySet', 'controller', 'template', 'apps', 'appIcon', 'moduleCheck', 'moduleCurrent', 'moduleUpgrade',
+    'syncStatus', 'syncSet', 'syncRun', 'syncExport',
   ]) {
     assertError(await bridge.request(operation, { command: 'id' }), /不支持的参数/);
     assertError(await bridge.raw(operation, '{"__proto__":{"command":"id"}}'), /不支持的参数/);
@@ -553,6 +554,29 @@ test('coreSet quotes tag and mirror literally and maps empty settings to reset s
   assert.deepEqual(shellWords(bridge.commands[0]), ['sh', '/data/adb/modules/mihomo-ebpf/scripts/core.sh', 'settings', settings.repo, settings.tag, settings.mirror]);
   assert.equal((await bridge.request('coreSet')).ok, true);
   assert.deepEqual(shellWords(bridge.commands[1]).slice(-3), ['-', '-', '-']);
+  assertClean(bridge);
+});
+
+test('config sync settings travel as base64 JSON and are validated before any command runs', async () => {
+  const bridge = makeBridge();
+  const script = '/data/adb/modules/mihomo-ebpf/scripts/sync.sh';
+  const settings = { enabled: true, url: 'https://github.com/me/conf', token: 'github_pat_abc123', hours: 6 };
+  assert.equal((await bridge.request('syncSet', settings)).ok, true);
+  const words = shellWords(bridge.commands[0]);
+  assert.deepEqual(words.slice(0, 3), ['sh', script, 'set']);
+  assert.ok(!bridge.commands[0].includes('github_pat_abc123'), 'the token is not readable in the command');
+  assert.deepEqual(JSON.parse(Buffer.from(words[3], 'base64').toString()),
+    { enabled: true, url: settings.url, token: settings.token, clear_token: false, hours: 6 });
+  for (const [operation, action] of [['syncStatus', 'status'], ['syncRun', 'run'], ['syncExport', 'export']]) {
+    assert.equal((await bridge.request(operation)).ok, true);
+    assert.deepEqual(shellWords(bridge.commands.at(-1)), ['sh', script, action]);
+  }
+  const count = bridge.commands.length;
+  for (const bad of [
+    { url: 'file:///etc/passwd' }, { url: 'https://a b' }, { url: 'https://a/' + 'x'.repeat(2048) },
+    { token: 'a b' }, { token: "a'b" }, { token: 'a\nb' }, { hours: 0 }, { hours: 5 }, { enabled: 'yes' }, { clearToken: 1 },
+  ]) assertError(await bridge.request('syncSet', { ...settings, ...bad }));
+  assert.equal(bridge.commands.length, count);
   assertClean(bridge);
 });
 

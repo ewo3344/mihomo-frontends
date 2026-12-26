@@ -218,6 +218,16 @@ function mockBackend() {
         result = { ok: true, size, rows };
         break;
       }
+      case 'syncStatus':
+        result = { ok: true, enabled: !fresh, url: fresh ? '' : 'https://github.com/example/mihomo-config', has_token: !fresh, hours: 6,
+          last: fresh ? null : { time: Math.floor(Date.now() / 1000) - 5400, ok: true, unchanged: true, error: '' },
+          next: fresh ? null : Math.floor(Date.now() / 1000) + 16200, has_config: !fresh };
+        break;
+      case 'syncSet':
+        result = { ok: true, enabled: payload.enabled, url: payload.url, has_token: !payload.clearToken, hours: payload.hours, last: null, next: null, has_config: !fresh };
+        break;
+      case 'syncRun': result = { ok: true, result: 'reloaded' }; break;
+      case 'syncExport': result = { ok: true, content: config }; break;
       case 'backupRead': result = { ok: true, content: config }; break;
       case 'coreRollback': case 'backupRestore': case 'backupDel': break;
       case 'backups': result = { ok: true, backups: [{ name: 'config-20261104-2210.yaml', size: 13312, time: 1730729400 }] }; break;
