@@ -71,6 +71,12 @@
 		"action": { "type": "view", "path": "mihomo/config" },
 		"depends": { "acl": [ "luci-app-mihomo" ] }
 	},
+	"admin/services/mihomo/sync": {
+		"title": "配置同步",
+		"order": 75,
+		"action": { "type": "view", "path": "mihomo/sync" },
+		"depends": { "acl": [ "luci-app-mihomo" ] }
+	},
 	"admin/services/mihomo/logs": {
 		"title": "日志",
 		"order": 80,

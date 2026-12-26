@@ -15,6 +15,7 @@ function declare(method, params) {
 const SETUP_APPLY = ['source', 'subs', 'lan', 'secret', 'content', 'url', 'ua', 'adapt', 'skip', 'start', 'rev'];
 const SETUP_ADAPT = ['content', 'lan', 'secret', 'skip'];
 const SETUP_RENDER = ['subs', 'lan', 'secret'];
+const SYNC_SET = ['enabled', 'url', 'token', 'clear_token', 'hours'];
 const CORE_SETTINGS = ['repo', 'tag', 'mirror'];
 
 const rpcs = {
@@ -54,6 +55,10 @@ const rpcs = {
 	pluginStatus: declare('plugin_status'),
 	pluginCheck: declare('plugin_check'),
 	pluginUpgrade: declare('plugin_upgrade', ['force']),
+	syncStatus: declare('sync_status'),
+	syncExport: declare('sync_export'),
+	syncSet: declare('sync_set', SYNC_SET),
+	syncRun: declare('sync_run'),
 	setupStatus: declare('setup_status'),
 	setupRender: declare('setup_render', SETUP_RENDER),
 	setupFetch: declare('setup_fetch', ['url', 'ua']),
@@ -69,6 +74,7 @@ const setupApply = named('setupApply', SETUP_APPLY);
 const setupRender = named('setupRender', SETUP_RENDER);
 const setupAdapt = named('setupAdapt', SETUP_ADAPT);
 const coreSettings = named('coreSettings', CORE_SETTINGS);
+const syncSet = named('syncSet', SYNC_SET);
 
 const HTTPS_REASON = '当前以 https 打开 LuCI，浏览器会拦截到控制器的 http 连接；实时功能请改用 http 访问 LuCI，或在配置里启用 external-controller-tls（并在 tls 中配置证书），页面会自动改用 TLS 控制器';
 const TLS_HINT = '若控制器使用自签证书，请先让浏览器信任该证书';
@@ -303,7 +309,7 @@ function stream(path, onMessage, root) {
 return baseclass.extend({
 	rpc: rpcs,
 	baseUrl, chooseEndpoint, withToken, dashboardUrl, controller, request, stream, poll, onState,
-	setupApply, setupRender, setupAdapt, coreSettings,
+	setupApply, setupRender, setupAdapt, coreSettings, syncSet,
 	// 面板链接 { url, reason }
 	dashboard: () => controller().then(c => dashboardUrl(c.raw, location.hostname, location.protocol)),
 	reason: () => current.reason,

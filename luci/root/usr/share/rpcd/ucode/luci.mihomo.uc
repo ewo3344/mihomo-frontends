@@ -9,6 +9,7 @@ import * as CORE from 'mihomo.core';
 import * as SU from 'mihomo.setup';
 import * as SS from 'mihomo.substore';
 import * as PL from 'mihomo.plugin';
+import * as SYNC from 'mihomo.sync';
 
 // 所有方法返回 { ok: true, ... } 或 { ok: false, error, detail }；异常也转换成这种形式
 function wrap(fn) {
@@ -61,6 +62,10 @@ return {
 		plugin_status:  { call: wrap(() => PL.status()) },
 		plugin_check:   { call: wrap(() => PL.check()) },
 		plugin_upgrade: { args: { force: false }, call: wrap((a) => PL.upgrade(a)) },
+		sync_status:    { call: wrap(() => SYNC.status()) },
+		sync_export:    { call: wrap(() => SYNC.export_config()) },
+		sync_set:       { args: { enabled: false, url: '', token: '', clear_token: false, hours: 0 }, call: wrap((a) => SYNC.set(a)) },
+		sync_run:       { call: wrap(() => A.begin('sync', {})) },
 		setup_status:   { call: wrap(() => SU.status()) },
 		setup_render:   { args: { subs: [], lan: [], secret: '' }, call: wrap((a) => SU.render(a)) },
 		setup_fetch:    { args: { url: '', ua: '' }, call: wrap((a) => SU.fetch_config(a)) },

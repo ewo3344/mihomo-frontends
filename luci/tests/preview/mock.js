@@ -387,6 +387,15 @@ function rpc(method, args, opts) {
 	case 'setup_status':
 		return fresh ? { ok: true, core: false, config: false, autostart: false, running: false, arch_ok: true, lan_default: [ 'br-lan' ], rev: null }
 			: Object.assign({}, snap.setup_status, { autostart: true, running: true, lan_default: [ 'br-lan' ] });
+	case 'sync_status':
+		return fresh ? { ok: true, enabled: false, url: '', has_token: false, hours: 6, last: null, has_config: false }
+			: { ok: true, enabled: true, url: 'https://github.com/example/mihomo-config', has_token: true, hours: 6, last: { time: Math.floor(now() / 1000) - 5400, ok: true }, has_config: true };
+	case 'sync_set':
+		return { ok: true, enabled: !!args.enabled, url: args.url, has_token: !args.clear_token, hours: args.hours, last: null, has_config: !fresh };
+	case 'sync_run':
+		return job;
+	case 'sync_export':
+		return { ok: true, content: snap.config_read.content };
 	case 'setup_render':
 		return { ok: true, content: snap.config_read.content };
 	case 'setup_fetch':
