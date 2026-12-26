@@ -4,6 +4,8 @@
 
 `override.js` 是给它用的覆写脚本：去掉配置里只对手机、路由器有意义的部分（eBPF、TProxy、Redir、TUN 入站，绑定的网卡等），订阅、节点、策略组、规则和 DNS 上游原样保留。TUN 与端口由客户端自己设置。
 
+配置里有 Tailscale 出站时，脚本默认去掉它，让 Tailnet 地址直连并绕过 TUN，交给电脑上的官方 Tailscale 客户端；想让 mihomo 自己登录，把脚本开头的 `KEEP_TAILSCALE` 改成 `true`。规则集里失效的 ghfast.top 镜像会换成 gh-proxy.com。
+
 ## 用法
 
 1. 「内核设置」里启用 Smart 内核，关掉「使用自动 Smart 规则覆写」（它会把 url-test 策略组改成 Smart 并改名）。官方内核不认识 `smart` 策略组，会启动失败。
