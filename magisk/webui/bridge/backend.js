@@ -410,7 +410,7 @@
       } else if (marker === '#@ui-url') {
         if (payload.uiUrl) output.push('external-ui-url: ' + JSON.stringify(payload.uiUrl));
       } else if (marker === '#@fake-ip-filter-url') {
-        // 与 LuCI 向导一致：走镜像时直连即可；直连 GitHub 不稳定，没有镜像时经代理下载
+        // 默认用 jsDelivr（国内可直连，与 LuCI 向导一致）；指定 GitHub 原地址时不稳定，经代理下载
         output.push('    url: ' + JSON.stringify(payload.rulesUrl),
           '    proxy: ' + JSON.stringify(/^https:\/\/github\.com\//.test(payload.rulesUrl) ? '节点选择' : 'DIRECT'));
       } else if (marker === '#@lan') {
@@ -831,7 +831,7 @@
     if (/[\r\n]/.test(payload.secret)) throw new Error('控制器密钥不能包含换行');
     if (!payload.secret) payload.secret = Array.from(root.crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
     payload.uiUrl = payload.uiUrl === undefined ? 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip' : payload.uiUrl;
-    payload.rulesUrl = payload.rulesUrl === undefined ? 'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs' : payload.rulesUrl;
+    payload.rulesUrl = payload.rulesUrl === undefined ? 'https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@refs/heads/mihomo-ruleset/fakeip-filter.mrs' : payload.rulesUrl;
     httpUrl(payload.uiUrl, 'uiUrl', true);
     httpUrl(payload.rulesUrl, 'rulesUrl');
   }

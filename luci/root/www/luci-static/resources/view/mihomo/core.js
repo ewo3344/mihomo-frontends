@@ -7,9 +7,9 @@
 
 /* 更新：内核版本与更新、回滚，下载设置（发布仓库、标签、镜像前缀）；LuCI 插件升级；面板、GEO 数据、订阅与规则集的在线更新。 */
 
-const DEFAULTS = { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://ghfast.top/' };
+const DEFAULTS = { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' };
 // 常见的 GitHub 下载镜像，只作输入建议，可用性随时间变化
-const MIRRORS = [ 'https://ghfast.top/', 'https://gh-proxy.com/', 'https://ghproxy.net/' ];
+const MIRRORS = [ 'https://gh-proxy.com/', 'https://gh-proxy.org/', 'https://ghproxy.net/' ];
 
 return view.extend({
 	handleSave: null,
@@ -198,7 +198,7 @@ return view.extend({
 			mui.field('发布仓库', this.inputs.repo, 'GitHub 上的 用户名/仓库名'),
 			mui.field('发布标签', this.inputs.tag, '从这个 Release 下载 version.txt、checksums.txt 与本机架构的内核'),
 			mui.field('镜像前缀', [ this.inputs.mirror, E('datalist', { id: 'mh-mirrors' }, MIRRORS.map(m => E('option', { value: m }))) ],
-				'拼在 GitHub 地址前面，例如 https://ghfast.top/；向导模板生成配置时，zashboard 面板与 Fake-IP 过滤列表也经它下载'),
+				'拼在 GitHub 地址前面，例如 https://gh-proxy.com/；不通时自动换备用镜像，最后直连。向导模板生成配置时，zashboard 面板也经它下载'),
 			E('div', { 'class': 'mh-actions' }, [ mui.btn('恢复默认', () => this.setValues(DEFAULTS), 'mh-btn-sm'), this.saveBtn ])
 		], { cls: 'mh-core-settings' });
 	},

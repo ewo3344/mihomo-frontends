@@ -9,9 +9,9 @@ import * as Y from 'mihomo.yaml';
 import { ok, eq, done } from 'lib';
 
 const T = '/tmp/mlt';
-const MIRROR = 'https://ghfast.top/';
+const MIRROR = 'https://gh-proxy.com/';
 const UI = 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip';
-const FIP = 'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs';
+const FIP = 'https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@refs/heads/mihomo-ruleset/fakeip-filter.mrs';
 
 let seq = 0;
 // 把文本写到临时文件并用 yq 解析（展开锚点）
@@ -64,14 +64,14 @@ eq(x.listeners[0].shared.interface, ['br-lan', 'eth1'], '下联接口');
 eq([x.listeners[0].type, x.listeners[0].mode], ['ebpf', 'hybrid'], 'eBPF hybrid 入站');
 eq(x.secret, 'abc123', '面板密钥');
 eq(x['external-ui-url'], MIRROR + UI, '面板地址走镜像');
-eq([x['rule-providers']['Fake-IP-Filter'].url, x['rule-providers']['Fake-IP-Filter'].proxy], [MIRROR + FIP, 'DIRECT'],
+eq([x['rule-providers']['Fake-IP-Filter'].url, x['rule-providers']['Fake-IP-Filter'].proxy], [FIP, 'DIRECT'],
 	'Fake-IP 规则集走镜像直连');
 eq(x.rules[0], 'DST-PORT,53,DNS_Hijack', '首条规则接管 DNS');
 
 r = SU.render({ subs: [SUB_A], lan: ['br-lan'], mirror: '' });
 x = parse(r.content);
 eq([x['external-ui-url'], x['rule-providers']['Fake-IP-Filter'].url, x['rule-providers']['Fake-IP-Filter'].proxy],
-	[UI, FIP, '节点选择'], '镜像为空时用 GitHub 原地址，规则集走代理');
+	[UI, FIP, 'DIRECT'], '镜像为空时面板用 GitHub 原地址，规则集仍走 jsDelivr');
 ok(match(x.secret, /^[0-9a-f]{32}$/), '未填密钥时随机生成 32 位十六进制', x.secret);
 r = SU.render({ subs: [SUB_A], lan: ['br-lan'], mirror: 'https://mirror.example/gh' });
 eq(parse(r.content)['external-ui-url'], 'https://mirror.example/gh/' + UI, '镜像前缀补全末尾斜杠');

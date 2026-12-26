@@ -13,7 +13,8 @@ import * as S from 'mihomo.service';
 import * as CORE from 'mihomo.core';
 
 const UI_URL = 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip';
-const FIP_URL = 'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs';
+// 仓库里的文件用 jsDelivr（国内可直连）。该仓库的分支与标签同名，必须写 refs/heads/，否则取到永久缓存的旧文件
+const FIP_URL = 'https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@refs/heads/mihomo-ruleset/fakeip-filter.mrs';
 const DEFAULT_UA = 'clash.meta';
 const DNS_LISTEN = '0.0.0.0:1053';
 const DNS_UPSTREAM = ['223.5.5.5', '119.29.29.29'];
@@ -132,8 +133,7 @@ function render(args) {
 		use: () => map(subs.list, (s) => '- ' + J(s.name)),
 		secret: () => ['secret: ' + J(secret.value)],
 		'ui-url': () => ['external-ui-url: ' + J(m + UI_URL)],
-		// 走镜像时直连即可；直连 GitHub 不稳定，没有镜像时走代理
-		'fake-ip-filter-url': () => ['url: ' + J(m + FIP_URL), 'proxy: ' + J(m ? 'DIRECT' : '节点选择')],
+		'fake-ip-filter-url': () => ['url: ' + J(FIP_URL), 'proxy: "DIRECT"'],
 		lan: () => ['interface: ' + J(lan.list)]
 	};
 	let out = [], used = {};

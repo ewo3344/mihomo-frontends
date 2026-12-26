@@ -5,8 +5,8 @@ const { load, baseclass } = require('./harness');
 const cc = load('mihomo/corecard.js', { baseclass, ui: {}, api: {}, mui: {} });
 
 /* 下载线路说明：服务运行时先经本机代理 */
-assert.strictEqual(cc.describeRoute({ mirror: 'https://ghfast.top/' }, true), '本机代理 → 镜像 ghfast.top');
-assert.strictEqual(cc.describeRoute({ mirror: 'https://ghfast.top/' }, false), '镜像 ghfast.top');
+assert.strictEqual(cc.describeRoute({ mirror: 'https://gh-proxy.com/' }, true), '本机代理 → 镜像 gh-proxy.com');
+assert.strictEqual(cc.describeRoute({ mirror: 'https://gh-proxy.com/' }, false), '镜像 gh-proxy.com');
 assert.strictEqual(cc.describeRoute({ mirror: '' }, false), '直连 GitHub');
 assert.strictEqual(cc.describeRoute({ mirror: '' }, true), '本机代理 → 直连 GitHub');
 assert.strictEqual(cc.describeRoute({ mirror: 'http://10.0.0.2:8080/gh/' }, false), '镜像 10.0.0.2:8080');
@@ -20,7 +20,7 @@ assert.strictEqual(cc.stepLabel('nope'), 'nope');
 
 /* 按钮状态 */
 const base = { ok: true, arch: 'aarch64', asset: 'linux-arm64', installed: true, version: 'v1', prev_version: null,
-	latest: null, settings: { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://ghfast.top/' }, free_kb: 20000, running: true };
+	latest: null, settings: { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }, free_kb: 20000, running: true };
 
 let s = cc.updateState({ ok: false, error: '后端异常：x' });
 assert.deepStrictEqual([s.ok, s.primary.enabled, s.canCheck, s.canRollback, s.hint, s.hintCls], [false, false, false, false, '后端异常：x', 'mh-err']);

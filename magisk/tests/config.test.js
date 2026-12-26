@@ -68,7 +68,7 @@ rules:
   - MATCH,节点选择
 `;
 
-const host = { ipv6: false, memMb: 4096, mirror: 'https://ghfast.top/' };
+const host = { ipv6: false, memMb: 4096, mirror: 'https://gh-proxy.com/' };
 
 test('Tailscale-only schema matches the full schema without inspecting unrelated rules', () => {
   const content = routerConfig.replace('proxies:\n', 'proxies:\n  - {name: phone, type: tailscale, hostname: phone, serve: [{port: 80, target: "unix:run/webui.sock"}]}\n');
@@ -200,7 +200,7 @@ test('optimize adapts a router config for the phone and the runtime renderer acc
   assert.equal(data['routing-mark'], undefined);
   assert.equal(data['external-controller'], '127.0.0.1:9090');
   assert.match(data.secret, /^[0-9a-f]{32}$/);
-  assert.equal(data['external-ui-url'], 'https://ghfast.top/https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip');
+  assert.equal(data['external-ui-url'], 'https://gh-proxy.com/https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip');
   assert.equal(data['allow-lan'], false);
   assert.equal(data.dns.enable, true);
   assert.equal(data.rules[0], 'DST-PORT,53,DNS_Hijack');

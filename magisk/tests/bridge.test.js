@@ -789,7 +789,7 @@ test('template uses the actual bundled template via relative fetch with secure d
     assert.match(content, /^  type: smart$/m);
     assert.ok(content.includes('    url: "https://example.com/subscription"'));
     assert.ok(content.includes('external-ui-url: "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip"'));
-    assert.ok(content.includes('https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs'));
+    assert.ok(content.includes('https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@refs/heads/mihomo-ruleset/fakeip-filter.mrs"\n    proxy: "DIRECT"'));
     assert.doesNotMatch(content, /^\s*#@(providers|use|secret|ui-url|fake-ip-filter-url|lan)\s*$/m);
     const secret = /^secret: "([a-f0-9]{24})"$/m.exec(content);
     assert.ok(secret);
@@ -815,8 +815,8 @@ test('template escapes YAML-sensitive fields and supports explicit secret, UI an
   assert.ok(response.content.includes('secret: ' + JSON.stringify(secret)));
   assert.ok(response.content.includes('    url: "https://rules.example/fakeip.mrs"'));
   assert.ok(response.content.includes('    url: "https://rules.example/fakeip.mrs"\n    proxy: "DIRECT"'), '经镜像下载规则集时直连');
-  const direct = await bridge.request('template', { subscriptions: [subscription], secret, uiUrl: '' });
-  assert.ok(direct.content.includes('fakeip-filter.mrs"\n    proxy: "节点选择"'), '直连 GitHub 时经代理下载规则集（与 LuCI 一致）');
+  const direct = await bridge.request('template', { subscriptions: [subscription], secret, uiUrl: '', rulesUrl: 'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs' });
+  assert.ok(direct.content.includes('fakeip-filter.mrs"\n    proxy: "节点选择"'), '直连 GitHub 时经代理下载规则集');
   assert.doesNotMatch(response.content, /^external-ui-url:/m);
   assertClean(bridge);
 });

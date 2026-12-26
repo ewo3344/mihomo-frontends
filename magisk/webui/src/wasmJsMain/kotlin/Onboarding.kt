@@ -101,7 +101,7 @@ internal data class SetupStage(val title: String, val detail: String, val state:
 
 internal object SetupState {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    const val MIRROR = "https://ghfast.top/"
+    const val MIRROR = "https://gh-proxy.com/"
 
     var step by mutableStateOf(0)
     var busy by mutableStateOf("")
@@ -285,7 +285,6 @@ internal object SetupState {
         val mirror = host?.string("mirror").orEmpty()
         if (mirror.isNotEmpty()) {
             payload["uiUrl"] = JsonPrimitive(mirror + "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip")
-            payload["rulesUrl"] = JsonPrimitive(mirror + "https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs")
         }
         return request("template", JsonObject(payload)).string("content").also { check(it.isNotBlank()) { "模板生成失败" } }
     }
@@ -472,7 +471,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.setupHost() {
             else -> "未安装"
         }, valueColor = if (state.coreInstalled) Tone.success else Tone.warning)
         if (!state.coreInstalled) {
-            SwitchRow("使用下载镜像", state.useMirror, "通过 ghfast.top 加速 GitHub 下载", enabled = state.busy.isEmpty()) { state.useMirror = it }
+            SwitchRow("使用下载镜像", state.useMirror, "加速 GitHub 下载，不通时自动换备用镜像", enabled = state.busy.isEmpty()) { state.useMirror = it }
         }
     }
     if (state.downloading) item(key = "dl") {

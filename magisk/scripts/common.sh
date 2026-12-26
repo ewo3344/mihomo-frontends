@@ -100,6 +100,15 @@ autostart() { [ "$(setting_get autostart 0)" = 1 ]; }
 core_repo() { setting_get core_repo 'liuran001/mihomo'; }
 core_tag() { setting_get core_tag ''; }
 core_mirror() { setting_get core_mirror ''; }
+# 依次尝试的镜像：所选的在前，其余内置镜像备用（与 webd/tools.go 的 builtinMirrors 一致）；没有设置镜像时为空
+core_mirrors() {
+  selected=$(core_mirror)
+  [ -n "$selected" ] || return 0
+  printf '%s\n' "$selected"
+  for builtin in https://gh-proxy.com/ https://gh-proxy.org/ https://ghproxy.net/; do
+    [ "$builtin" = "$selected" ] || printf '%s\n' "$builtin"
+  done
+}
 file_rev() { if [ -f "$1" ]; then md5sum "$1" | awk '{print $1}'; else printf none; fi; }
 
 json_escape() {

@@ -553,7 +553,7 @@ fun CorePage(onBack: () -> Unit) {
         group("下载来源") {
             ArrowRow("GitHub 仓库", value = state.repo.ifBlank { toolsDefaultRepo }, enabled = toolsIdle) { editing = "repo" }
             ArrowRow("版本标签", "留空使用最新版本", value = state.tag.ifBlank { "最新" }, enabled = toolsIdle) { editing = "tag" }
-            ArrowRow("下载镜像", "国内网络建议填写，如 https://ghfast.top/", value = state.mirror.ifBlank { "直连" }, enabled = toolsIdle) { editing = "mirror" }
+            ArrowRow("下载镜像", "国内网络建议填写，如 https://gh-proxy.com/；不通时自动换备用镜像", value = state.mirror.ifBlank { "直连" }, enabled = toolsIdle) { editing = "mirror" }
         }
         if (state.settingsDirty) item(key = "save") {
             ButtonRow {

@@ -7,14 +7,15 @@
 #   OpenWrt：wget -qO- https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | sh
 #   Android（Termux）：curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | su -c sh
 # 国内网络可以经镜像下载脚本，并用 MIRROR 让脚本里的下载也走镜像：
-#   wget -qO- https://ghfast.top/https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://ghfast.top/ sh
+#   wget -qO- https://gh-proxy.com/https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://gh-proxy.com/ sh
 # 其它环境变量：FORCE=1 版本相同也重新安装；DRY_RUN=1 只下载校验，不安装
 set -u
 
 REPO=liuran001/mihomo-frontends
 MANIFEST_URL=https://github.com/$REPO/releases/latest/download/update.json
 PKG_PREFIX=https://github.com/$REPO/releases/download/
-DEFAULT_MIRROR=https://ghfast.top/
+# 内置镜像：依次尝试（与 LuCI 插件、Android 模块一致）
+MIRRORS='https://gh-proxy.com/ https://gh-proxy.org/ https://ghproxy.net/'
 MODID=mihomo-ebpf
 MIRROR=${MIRROR:-}
 FORCE=${FORCE:-0}
@@ -51,17 +52,20 @@ fetch_one() { # <url> <输出文件>
 	fi
 }
 
-# 指定了 MIRROR 时先走镜像；否则先直连，失败再试默认镜像
+fetch_via() { # <镜像前缀，空为直连> <url> <输出文件>
+	rm -f "$3"
+	fetch_one "$1$2" "$3" && [ -s "$3" ]
+}
+
+# 指定了 MIRROR 时先走它；否则先直连。失败后依次试内置镜像，成功的那个留给后面的下载用
 fetch() { # <url> <输出文件>
-	rm -f "$2"
-	if [ -n "$MIRROR" ]; then
-		fetch_one "$MIRROR$1" "$2" && [ -s "$2" ] && return 0
-		fetch_one "$1" "$2" && [ -s "$2" ] && return 0
-	else
-		fetch_one "$1" "$2" && [ -s "$2" ] && return 0
-		say "直连 GitHub 失败，改用镜像 $DEFAULT_MIRROR"
-		fetch_one "$DEFAULT_MIRROR$1" "$2" && [ -s "$2" ] && { MIRROR=$DEFAULT_MIRROR; return 0; }
-	fi
+	fetch_via "$MIRROR" "$1" "$2" && return 0
+	for m in $MIRRORS; do
+		[ "$m" = "$MIRROR" ] && continue
+		say "下载失败，改用镜像 $m"
+		fetch_via "$m" "$1" "$2" && { MIRROR=$m; return 0; }
+	done
+	[ -n "$MIRROR" ] && fetch_via '' "$1" "$2" && return 0
 	rm -f "$2"
 	return 1
 }
@@ -98,7 +102,7 @@ check_pkg() { # <地址> <sha256> <扩展名>
 
 download_verified() { # <地址> <sha256> <输出文件>
 	say "下载 ${1##*/}"
-	fetch "$1" "$3" || die '下载失败，请检查网络，或设置 MIRROR=https://ghfast.top/ 后重试'
+	fetch "$1" "$3" || die '下载失败，请检查网络，或设置 MIRROR=镜像地址 后重试'
 	[ "$(sha256_of "$3")" = "$2" ] || die 'sha256 校验失败，文件不完整或已被篡改'
 	say 'sha256 校验通过'
 }
@@ -176,7 +180,7 @@ install_android() {
 # ---------- 入口 ----------
 
 say '获取最新版本信息…'
-fetch "$MANIFEST_URL" "$WORK/update.json" || die '获取更新信息失败，请检查网络，或设置 MIRROR=https://ghfast.top/ 后重试'
+fetch "$MANIFEST_URL" "$WORK/update.json" || die '获取更新信息失败，请检查网络，或设置 MIRROR=镜像地址 后重试'
 flatten "$WORK/update.json" >"$WORK/manifest"
 latest=$(get version)
 latest_code=$(get versionCode)

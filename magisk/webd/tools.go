@@ -287,7 +287,7 @@ var fetchBytes = func(maxTime int, urls ...string) ([]byte, error) {
 	var last error = errors.New("没有可用的地址")
 	for _, address := range urls {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(maxTime+5)*time.Second)
-		command := exec.CommandContext(ctx, curl, "-fsSL", "-m", fmt.Sprint(maxTime), "--", address)
+		command := exec.CommandContext(ctx, curl, "-fsSL", "--connect-timeout", "10", "-m", fmt.Sprint(maxTime), "--", address)
 		out := &limitedBuffer{limit: maxFetchBytes}
 		command.Stdout = out
 		err := command.Run()
@@ -325,7 +325,8 @@ var downloadFile = func(maxTime int, dest string, urls ...string) error {
 	}
 	for _, address := range urls {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(maxTime+5)*time.Second)
-		command := exec.CommandContext(ctx, curl, "-fsSL", "-m", fmt.Sprint(maxTime), "-o", dest, "--", address)
+		command := exec.CommandContext(ctx, curl, "-fsSL", "--connect-timeout", "10",
+			"--speed-limit", "1024", "--speed-time", "30", "-m", fmt.Sprint(maxTime), "-o", dest, "--", address)
 		err := command.Run()
 		cancel()
 		if info, statErr := os.Stat(dest); err == nil && statErr == nil && info.Size() > 0 {
@@ -335,12 +336,21 @@ var downloadFile = func(maxTime int, dest string, urls ...string) error {
 	return errors.New("下载失败")
 }
 
-// withMirror 返回先镜像、后直连的地址列表
+// builtinMirrors 在所选镜像不通时依次尝试；第一个是默认值。LuCI 的 core.uc、scripts/common.sh 等处各有一份，修改时保持一致
+var builtinMirrors = []string{"https://gh-proxy.com/", "https://gh-proxy.org/", "https://ghproxy.net/"}
+
+// withMirror 返回依次尝试的地址：所选镜像、其余内置镜像、直连；没有设置镜像时只直连
 func withMirror(mirror, address string) []string {
 	if mirror == "" {
 		return []string{address}
 	}
-	return []string{mirror + address, address}
+	list := []string{mirror + address}
+	for _, builtin := range builtinMirrors {
+		if builtin != mirror {
+			list = append(list, builtin+address)
+		}
+	}
+	return append(list, address)
 }
 
 // firstLine 运行程序并取标准输出的第一行（最多等 timeout）

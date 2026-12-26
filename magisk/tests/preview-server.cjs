@@ -38,7 +38,7 @@ function mockBackend() {
   let installed = !fresh;
   const host = { ok: true, abi: 'aarch64', kernel: '6.1.75-android14-11', sdk: 35, android: '15', model: 'Xiaomi 15', cpus: 8,
     mem_mb: 11742, btf: true, cgroup2: true, bpffs: true, kernel_ok: true, ipv6: false, upstream: 'wlan0', ssid: '家庭 Wi-Fi',
-    core: !fresh, root: 'kernelsu', mirror: 'https://ghfast.top/', has_config: !fresh };
+    core: !fresh, root: 'kernelsu', mirror: 'https://gh-proxy.com/', has_config: !fresh };
   const svgIcon = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#3482ff"/><path d="M14 25l7 7 13-15" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>');
   const many = Array.from({ length: 120 }, (_, i) => '节点 ' + String(i + 1).padStart(3, '0'));
   const groups = [
@@ -113,7 +113,7 @@ function mockBackend() {
         desired: 'manual', allowed: true, current_ssid: policy.current_ssid }; break;
       case 'service': running = payload.action !== 'stop'; break;
       case 'coreInfo': result = { ok: true, installed, version: installed ? 'Mihomo Meta ' + coreVersion + ' android arm64 with go1.26.0 2026-08-20T17:00:00Z' : '', can_rollback: !fresh }; break;
-      case 'coreGetSet': result = { ok: true, repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://ghfast.top/' }; break;
+      case 'coreGetSet': result = { ok: true, repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }; break;
       case 'coreSet': break;
       case 'netCheck': await sleep(700); result = { ok: true, via: 'proxy', sites: [{ name: '百度', ms: 38 }, { name: 'Google', ms: 182 }, { name: 'GitHub', ms: 1240 }, { name: 'YouTube', ms: 0 }] }; break;
       case 'exitIp': await sleep(900); result = { ok: true, via: 'proxy', cn: JSON.stringify({ ret: 'ok', data: { ip: '203.0.113.8', location: ['中国', '上海', '上海', '', '电信'] } }), intl: JSON.stringify({ ip: '198.51.100.7', country: 'Japan', city: 'Tokyo', connection: { isp: 'Example ISP' } }) }; break;

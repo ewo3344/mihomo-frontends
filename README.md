@@ -24,7 +24,7 @@ curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/downloa
 脚本会自动判断设备，装好或更新到最新版；已是最新时什么也不做。国内网络连不上 GitHub 时，换成走镜像（OpenWrt 上）：
 
 ```sh
-wget -qO- https://ghfast.top/https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://ghfast.top/ sh
+wget -qO- https://gh-proxy.com/https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://gh-proxy.com/ sh
 ```
 
 ## Android 模块
@@ -56,7 +56,7 @@ opkg update && opkg install luci-app-mihomo-ebpf_*_all.ipk    # 24.10
 
 ## 常见问题
 
-- **下载很慢或失败**：在「内核」页设置下载镜像（默认 `https://ghfast.top/`），也可以先开代理再更新。
+- **下载很慢或失败**：在「内核」页设置下载镜像（默认 `https://gh-proxy.com/`，不通时会自动换备用镜像，最后直连），也可以先开代理再更新。
 - **改坏了配置**：在「配置文件」页里有自动备份，可以一键恢复。
 
 ## 开发

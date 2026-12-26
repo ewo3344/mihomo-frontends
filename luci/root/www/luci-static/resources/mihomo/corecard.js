@@ -25,7 +25,7 @@ function mirrorHost(m) {
 	return r ? r[1] : '';
 }
 
-// 与后端 core.uc 的 routes() 一致：服务运行时先经本机代理，再走镜像（没有镜像时直连）
+// 与后端 core.uc 的 routes() 一致：服务运行时先经本机代理，再走镜像（没有镜像时直连）；镜像不通时的备用线路不在这里列出
 function describeRoute(settings, running) {
 	const host = mirrorHost(settings && settings.mirror);
 	const tail = host ? '镜像 ' + host : '直连 GitHub';
