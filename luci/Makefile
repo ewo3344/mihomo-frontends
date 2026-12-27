@@ -4,8 +4,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-mihomo-ebpf
-PKG_VERSION:=1.3.0
-PKG_RELEASE:=26122602
+PKG_VERSION:=1.3.1
+PKG_RELEASE:=26122701
 PKG_LICENSE:=MIT
 
 LUCI_TITLE:=LuCI support for mihomo (liuran001 eBPF fork)
