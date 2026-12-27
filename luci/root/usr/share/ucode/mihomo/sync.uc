@@ -15,7 +15,9 @@ const CONF = P.STATE_DIR + '/sync.json';
 const HOURS = [1, 3, 6, 12, 24];
 const DEFAULT_HOURS = 6;
 const MAX_CONTENT = 4 * 1024 * 1024;
-const TOKEN_RE = /^[A-Za-z0-9_.~+\/=-]{1,512}$/;
+// 长度另外判断：路由器的 musl 正则重复次数上限是 255，写成 {1,512} 会让整个 rpcd 插件加载失败
+const TOKEN_RE = /^[A-Za-z0-9_.~+\/=-]+$/;
+const TOKEN_MAX = 512;
 const CRON_MARK = '# mihomo-luci-sync';
 
 function fail(msg) {
@@ -127,6 +129,8 @@ function set(a) {
 	let token = trim(a.token ?? '');
 	if (token != '' && !match(token, TOKEN_RE))
 		return fail('令牌含有无效字符');
+	if (length(token) > TOKEN_MAX)
+		return fail('令牌过长');
 	if (token == '' && !a.clear_token && host_of(url) == host_of(c.url))
 		token = c.token ?? '';
 	if (token != '') {

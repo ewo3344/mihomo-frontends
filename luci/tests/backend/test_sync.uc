@@ -61,6 +61,7 @@ ok(!SY.set({ enabled: true, url: '' }).ok, '开启时必须有地址');
 ok(!SY.set({ url: 'http://nas.local/a.yaml', token: 'tok' }).ok, '令牌不能发给 http 地址');
 ok(!SY.set({ url: 'https://gh-proxy.com/https://raw.githubusercontent.com/o/r/main/a.yaml', token: 'tok' }).ok, '令牌不能发给镜像');
 ok(!SY.set({ url: RAW + 'main/a.yaml', token: 'a"b' }).ok, '令牌字符校验');
+ok(!SY.set({ url: RAW + 'main/a.yaml', token: sprintf('%0513d', 0) }).ok, '令牌过长');
 ok(!SY.set({ url: RAW + 'main/a.yaml', hours: 5 }).ok, '间隔校验');
 
 /* ---------- 设置与计划任务 ---------- */
