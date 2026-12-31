@@ -509,7 +509,7 @@ test('coreInfo normalizes rollback strings and returns typed installed/version f
 });
 
 test('coreGetSet and backups preserve the actual backend contracts', async () => {
-  const settings = { ok: true, repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: '' };
+  const settings = { ok: true, repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: '' };
   const backups = { ok: true, list: [{ name: 'config-20261104.yaml', size: 1234 }] };
   const bridge = makeBridge({ handler: (command) => command.endsWith('get_settings') ? jsonResult(settings) : jsonResult(backups) });
   assert.deepEqual(await bridge.request('coreGetSet'), settings);
@@ -549,7 +549,7 @@ test('discoveryInterfaces times out after 15 seconds independently of policyGet'
 
 test('coreSet quotes tag and mirror literally and maps empty settings to reset sentinels', async () => {
   const bridge = makeBridge();
-  const settings = { repo: 'liuran001/mihomo', tag: "release';$(id);`whoami`", mirror: "https://mirror.example/a'$(id)?x=1&y=2" };
+  const settings = { repo: 'ewo3344/mihomo-ebpf', tag: "release';$(id);`whoami`", mirror: "https://mirror.example/a'$(id)?x=1&y=2" };
   assert.equal((await bridge.request('coreSet', settings)).ok, true);
   assert.deepEqual(shellWords(bridge.commands[0]), ['sh', '/data/adb/modules/mihomo-ebpf/scripts/core.sh', 'settings', settings.repo, settings.tag, settings.mirror]);
   assert.equal((await bridge.request('coreSet')).ok, true);

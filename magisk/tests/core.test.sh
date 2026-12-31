@@ -44,18 +44,18 @@ printf '#!/bin/sh\ncat "$TEST_DIR/abi" 2>/dev/null\n' >"$TEST_DIR/bin/getprop"
 chmod 755 "$TEST_DIR/bin/curl" "$TEST_DIR/bin/getprop"
 
 # ---------- 下载设置 ----------
-assert_equal "$(run core.sh get_settings)" '{"ok":true,"repo":"liuran001/mihomo","tag":"","mirror":""}'
+assert_equal "$(run core.sh get_settings)" '{"ok":true,"repo":"ewo3344/mihomo-ebpf","tag":"","mirror":""}'
 assert_equal "$(run core.sh settings 'bad repo' - -)" '{"ok":false,"error":"下载设置格式无效"}'
 assert_equal "$(run core.sh settings - - ftp://x/)" '{"ok":false,"error":"镜像地址必须使用 http:// 或 https://"}'
 printf 'autostart=1\n' >"$D/settings.ini"
 assert_equal "$(run core.sh settings - - https://m.example/)" '{"ok":true}'
-assert_equal "$(run core.sh get_settings)" '{"ok":true,"repo":"liuran001/mihomo","tag":"","mirror":"https://m.example/"}'
+assert_equal "$(run core.sh get_settings)" '{"ok":true,"repo":"ewo3344/mihomo-ebpf","tag":"","mirror":"https://m.example/"}'
 grep -qx 'autostart=1' "$D/settings.ini" || { echo 'settings lost other keys' >&2; exit 1; }
 grep -qx 'core_mirror=https://m.example/' "$D/settings.ini" || { echo 'mirror not saved' >&2; exit 1; }
 run core.sh settings - - - >/dev/null
 
 # ---------- 检查与下载内核 ----------
-API=https://api.github.com/repos/liuran001/mihomo/releases
+API=https://api.github.com/repos/ewo3344/mihomo-ebpf/releases
 ASSET=https://example.org/mihomo-android-arm64-v8-alpha-new-ebpf.gz
 ASSET32=https://example.org/mihomo-android-armv7-alpha-v7-ebpf.gz
 serve_text "$API/latest" '{"tag_name":"Prerelease-Alpha","assets":[{"browser_download_url":"https://example.org/mihomo-android-arm64.sha256"},{"browser_download_url":"'$ASSET'"},{"browser_download_url":"'$ASSET32'"}]}'
@@ -95,9 +95,9 @@ left=$(ls "$D/run" | grep -v '^backend.lock$' || true)
 echo 'core tests passed'
 
 # ---------- 模块更新 ----------
-MANIFEST=https://github.com/liuran001/mihomo-frontends/releases/latest/download/update.json
-ZIP=https://github.com/liuran001/mihomo-frontends/releases/download/V1.0.1-26110702/mihomo-ebpf-magisk-V1.0.1-26110702.zip
-NOTES=https://github.com/liuran001/mihomo-frontends/releases/download/V1.0.1-26110702/changelog.md
+MANIFEST=https://github.com/ewo3344/mihomo-frontends/releases/latest/download/update.json
+ZIP=https://github.com/ewo3344/mihomo-frontends/releases/download/V1.0.1-26110702/mihomo-ebpf-magisk-V1.0.1-26110702.zip
+NOTES=https://github.com/ewo3344/mihomo-frontends/releases/download/V1.0.1-26110702/changelog.md
 serve_text "$MANIFEST" '{
   "version": "V1.0.1-26110702",
   "versionCode": 26110702,

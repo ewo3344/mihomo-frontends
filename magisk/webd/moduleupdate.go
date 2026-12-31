@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	moduleRepo     = "liuran001/mihomo-frontends"
+	moduleRepo     = "ewo3344/mihomo-frontends"
 	manifestURL    = "https://github.com/" + moduleRepo + "/releases/latest/download/update.json"
 	downloadPrefix = "https://github.com/" + moduleRepo + "/releases/download/"
 )

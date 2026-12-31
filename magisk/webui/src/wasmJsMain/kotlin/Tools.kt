@@ -55,7 +55,7 @@ import androidx.compose.ui.Alignment
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.TimeSource
 
-private const val toolsDefaultRepo = "liuran001/mihomo"
+private const val toolsDefaultRepo = "ewo3344/mihomo-ebpf"
 
 private val toolsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 

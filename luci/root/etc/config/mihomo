@@ -1,5 +1,5 @@
 
 config core 'core'
-	option repo 'liuran001/mihomo'
+	option repo 'ewo3344/mihomo-ebpf'
 	option tag 'Prerelease-Alpha'
 	option mirror 'https://gh-proxy.com/'

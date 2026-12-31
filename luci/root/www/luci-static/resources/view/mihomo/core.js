@@ -7,7 +7,7 @@
 
 /* 更新：内核版本与更新、回滚，下载设置（发布仓库、标签、镜像前缀）；LuCI 插件升级；面板、GEO 数据、订阅与规则集的在线更新。 */
 
-const DEFAULTS = { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' };
+const DEFAULTS = { repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' };
 // 常见的 GitHub 下载镜像，只作输入建议，可用性随时间变化
 const MIRRORS = [ 'https://gh-proxy.com/', 'https://gh-proxy.org/', 'https://ghproxy.net/' ];
 

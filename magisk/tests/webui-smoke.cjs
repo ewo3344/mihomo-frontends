@@ -31,7 +31,7 @@ function previewBackend() {
     else if (operation === 'status') result = { ok: true, running: true, pid: 2471, rss_kb: 46336, uptime: null, desired: 'manual', allowed: true, current_ssid: policy.current_ssid };
     else if (operation === 'coreInfo') result = { ok: true, installed: true, version: 'mihomo alpha-smart', can_rollback: true };
     else if (operation === 'configRead') result = { ok: true, content: 'external-controller: 127.0.0.1:9090\nsecret: preview' };
-    else if (operation === 'coreSettingsGet') result = { ok: true, repo: 'liuran001/mihomo', tag: '', mirror: '' };
+    else if (operation === 'coreSettingsGet') result = { ok: true, repo: 'ewo3344/mihomo-ebpf', tag: '', mirror: '' };
     else if (operation === 'controller') result = { ok: true, data: { version: 'alpha-smart' } };
     else result = { ok: false, error: `未模拟 ${operation}` };
     return JSON.stringify(result);

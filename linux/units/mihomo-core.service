@@ -1,6 +1,6 @@
 [Unit]
 Description=mihomo core
-Documentation=https://github.com/liuran001/mihomo-frontends
+Documentation=https://github.com/ewo3344/mihomo-frontends
 # 等网络由 mihomo-boot.service 负责；写在这里的话，手动启动、重启也会等，有些机器上要等两分钟
 After=network.target
 # 由 mihomo-boot.service 或 mihomoctl start 启动：它们先生成运行配置，并在 eBPF 用不了时改用 TUN

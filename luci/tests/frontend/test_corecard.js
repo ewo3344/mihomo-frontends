@@ -20,7 +20,7 @@ assert.strictEqual(cc.stepLabel('nope'), 'nope');
 
 /* 按钮状态 */
 const base = { ok: true, arch: 'aarch64', asset: 'linux-arm64', installed: true, version: 'v1', prev_version: null,
-	latest: null, settings: { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }, free_kb: 20000, running: true };
+	latest: null, settings: { repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }, free_kb: 20000, running: true };
 
 let s = cc.updateState({ ok: false, error: '后端异常：x' });
 assert.deepStrictEqual([s.ok, s.primary.enabled, s.canCheck, s.canRollback, s.hint, s.hintCls], [false, false, false, false, '后端异常：x', 'mh-err']);

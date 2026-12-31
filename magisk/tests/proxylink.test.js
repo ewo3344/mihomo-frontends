@@ -56,6 +56,11 @@ test('Trojan、AnyTLS、TUIC', () => {
     { name: 'T', type: 'trojan', server: 't.example', port: 443, password: 'p@ss', udp: true, sni: 's.example', alpn: ['h2', 'http/1.1'] });
   assert.deepEqual(L.parseLink('anytls://pw@a.example:443?insecure=1#A'),
     { name: 'A', type: 'anytls', server: 'a.example', port: 443, password: 'pw', udp: true, 'skip-cert-verify': true });
+  assert.deepEqual(L.parseLink('oppa://pw@o.example:8443?sni=s.example&insecure=1&name-cert-verify=c.example&fingerprint=fp1#O'),
+    { name: 'O', type: 'oppa', server: 'o.example', port: 8443, password: 'pw', udp: true, sni: 's.example', 'skip-cert-verify': true, 'name-cert-verify': 'c.example', fingerprint: 'fp1' });
+  assert.equal(L.parseLink('oppa://pw@o.example:443?udp=0#O2').udp, false);
+  assert.equal(L.summary(L.parseLink('oppa://pw@o.example:443#O3')), 'Oppa · o.example:443 · TLS');
+  assert.throws(() => L.parseLink('oppa://o.example:443'), /密码/);
   assert.deepEqual(L.parseLink('tuic://uuid:pw@t.example:443?congestion_control=bbr&alpn=h3&udp_relay_mode=native#TU'),
     { name: 'TU', type: 'tuic', server: 't.example', port: 443, uuid: 'uuid', password: 'pw', alpn: ['h3'], 'congestion-controller': 'bbr', 'udp-relay-mode': 'native', udp: true });
 });

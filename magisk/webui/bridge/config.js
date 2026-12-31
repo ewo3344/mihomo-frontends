@@ -715,7 +715,7 @@
   // 改名时同步策略组成员、规则出站、前置代理、规则集/订阅/入站的 proxy 与 DNS 的 #名称；删除前检查引用。
 
   // 表单支持的类型（与 shared/proxylink.js 的 PROTOCOLS 一致）；其他类型只列出、可删除
-  const NODE_TYPES = ['ss', 'ssr', 'vmess', 'vless', 'trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'socks5', 'http', 'wireguard'];
+  const NODE_TYPES = ['ss', 'ssr', 'vmess', 'vless', 'trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'oppa', 'socks5', 'http', 'wireguard'];
   const MAX_NODES = 256;
   const NODE_KEY = /^[A-Za-z0-9_.-]{1,64}$/;
 
@@ -1296,7 +1296,7 @@
     const trimmed = text.trim();
     if (/^[A-Za-z0-9+/=\s]+$/.test(trimmed) && trimmed.length > 64 && !/:\s/.test(trimmed)) return true;
     const lines = trimmed.split(/\n/).filter(Boolean);
-    return lines.length > 0 && lines.every((line) => /^(ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls|wireguard|socks5?|https?):\/\//i.test(line.trim()));
+    return lines.length > 0 && lines.every((line) => /^(ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls|oppa|wireguard|socks5?|https?):\/\//i.test(line.trim()));
   }
 
   function summarize(doc, data) {

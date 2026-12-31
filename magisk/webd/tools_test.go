@@ -155,9 +155,9 @@ func TestSelectAssetAndVersion(t *testing.T) {
 }
 
 func TestFetchReleaseFallback(t *testing.T) {
-	base := "https://api.github.com/repos/liuran001/mihomo/releases"
+	base := "https://api.github.com/repos/ewo3344/mihomo-ebpf/releases"
 	requested := stubFetch(t, map[string]string{base + "?per_page=1": `[{"tag_name":"Prerelease-Alpha"}]`})
-	release, err := fetchRelease("liuran001/mihomo", "", "")
+	release, err := fetchRelease("ewo3344/mihomo-ebpf", "", "")
 	if err != nil || release.TagName != "Prerelease-Alpha" {
 		t.Fatalf("release = %+v, %v", release, err)
 	}
@@ -166,7 +166,7 @@ func TestFetchReleaseFallback(t *testing.T) {
 	}
 	// 指定 tag 时不退回到最新版本；镜像在前、直连在后
 	*requested = nil
-	if _, err := fetchRelease("liuran001/mihomo", "missing tag", "https://m/"); err == nil {
+	if _, err := fetchRelease("ewo3344/mihomo-ebpf", "missing tag", "https://m/"); err == nil {
 		t.Fatal("explicit tag must not fall back")
 	}
 	if want := withMirror("https://m/", base+"/tags/missing%20tag"); !slices.Equal(*requested, want) {
@@ -179,7 +179,7 @@ func TestCoreSettings(t *testing.T) {
 	result, err := coreSettings(env, "-", "-", "https://gh-proxy.com/")
 	expectJSON(t, result, err, `{"ok":true}`)
 	result, err = coreCommand(env, []string{"get_settings"})
-	expectJSON(t, result, err, `{"ok":true,"repo":"liuran001/mihomo","tag":"","mirror":"https://gh-proxy.com/"}`)
+	expectJSON(t, result, err, `{"ok":true,"repo":"ewo3344/mihomo-ebpf","tag":"","mirror":"https://gh-proxy.com/"}`)
 	result, err = coreSettings(env, "owner/repo", "v1", "-")
 	expectJSON(t, result, err, `{"ok":true}`)
 	result, err = coreCommand(env, []string{"get_settings"})
@@ -223,7 +223,7 @@ func TestCoreCheckDownloadRollback(t *testing.T) {
 	}
 	asset := "https://example.org/mihomo-android-arm64-v8-alpha-new-ebpf.gz"
 	stubFetch(t, map[string]string{
-		"https://api.github.com/repos/liuran001/mihomo/releases/latest": `{"tag_name":"Prerelease-Alpha","assets":[{"browser_download_url":"` + asset + `"}]}`,
+		"https://api.github.com/repos/ewo3344/mihomo-ebpf/releases/latest": `{"tag_name":"Prerelease-Alpha","assets":[{"browser_download_url":"` + asset + `"}]}`,
 	})
 	payload := gzipBytes(t, "#!/bin/sh\necho 'Mihomo Meta alpha-new-ebpf android arm64 with go1.27'\n")
 	var downloads []string

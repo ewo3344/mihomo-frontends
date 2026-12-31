@@ -5,15 +5,15 @@
 #   Linux（systemd，x86_64 或 arm64）：安装或更新无界面版，用浏览器或命令行管理
 #
 # 用法：
-#   OpenWrt：wget -qO- https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | sh
-#   Android（Termux）：curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | su -c sh
-#   Linux：curl -fsSL https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | sudo sh
+#   OpenWrt：wget -qO- https://github.com/ewo3344/mihomo-frontends/releases/latest/download/install.sh | sh
+#   Android（Termux）：curl -fsSL https://github.com/ewo3344/mihomo-frontends/releases/latest/download/install.sh | su -c sh
+#   Linux：curl -fsSL https://github.com/ewo3344/mihomo-frontends/releases/latest/download/install.sh | sudo sh
 # 国内网络可以经镜像下载脚本，并用 MIRROR 让脚本里的下载也走镜像：
-#   wget -qO- https://gh-proxy.com/https://github.com/liuran001/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://gh-proxy.com/ sh
+#   wget -qO- https://gh-proxy.com/https://github.com/ewo3344/mihomo-frontends/releases/latest/download/install.sh | MIRROR=https://gh-proxy.com/ sh
 # 其它环境变量：FORCE=1 版本相同也重新安装；DRY_RUN=1 只下载校验，不安装
 set -u
 
-REPO=liuran001/mihomo-frontends
+REPO=ewo3344/mihomo-frontends
 MANIFEST_URL=https://github.com/$REPO/releases/latest/download/update.json
 PKG_PREFIX=https://github.com/$REPO/releases/download/
 # 内置镜像：依次尝试（与 LuCI 插件、Android 模块一致）

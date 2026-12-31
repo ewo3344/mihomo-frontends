@@ -30,11 +30,11 @@ cat >"$CTRL/control" <<EOF
 Package: $NAME
 Version: $VERSION
 Depends: $DEPENDS
-Source: https://github.com/liuran001/mihomo-frontends
+Source: https://github.com/ewo3344/mihomo-frontends
 SourceName: $NAME
 Section: luci
 License: MIT
-URL: https://github.com/liuran001/mihomo
+URL: https://github.com/ewo3344/mihomo-ebpf
 Architecture: all
 Installed-Size: $SIZE
 Description: LuCI support for mihomo (liuran001 eBPF fork)

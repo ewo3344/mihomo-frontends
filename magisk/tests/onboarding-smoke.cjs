@@ -45,7 +45,7 @@ function previewBackend(options) {
     } else if (operation === 'coreInfo') {
       response = { ok: true, installed: state.installed, version: state.installed ? 'mihomo smoke' : '', can_rollback: false };
     } else if (operation === 'coreGetSet') {
-      response = { ok: true, repo: 'liuran001/mihomo', tag: '', mirror: '' };
+      response = { ok: true, repo: 'ewo3344/mihomo-ebpf', tag: '', mirror: '' };
     } else if (operation === 'coreUpdate') {
       state.installed = true;
       persist();

@@ -42,7 +42,7 @@ $ROOTCMD "$APK" mkpkg \
 	--info "version:$VERSION" \
 	--info "arch:noarch" \
 	--info "description:LuCI support for mihomo (liuran001 eBPF fork)" \
-	--info "url:https://github.com/liuran001/mihomo" \
+	--info "url:https://github.com/ewo3344/mihomo-ebpf" \
 	--info "license:MIT" \
 	--info "depends:$DEPENDS" \
 	--script "post-install:$S/post-install" \

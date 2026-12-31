@@ -12,7 +12,7 @@ import * as S from 'mihomo.service';
 // 内置镜像：第一个是默认值，其余在所选镜像不通时依次尝试。模块（webd/tools.go、scripts/common.sh）、
 // scripts/install.sh 与 substore-install 里各有一份，修改时保持一致
 const MIRRORS = ['https://gh-proxy.com/', 'https://gh-proxy.org/', 'https://ghproxy.net/'];
-const DEFAULTS = { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: MIRRORS[0] };
+const DEFAULTS = { repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: MIRRORS[0] };
 const VERSION_RE = regexp('^[A-Za-z0-9._-]{1,64}$');
 const REPO_RE = regexp('^[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,100}$');
 const TAG_RE = regexp('^[A-Za-z0-9._-]{1,64}$');

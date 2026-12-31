@@ -36,8 +36,8 @@ let sums = C.parse_checksums(
 eq(sums, { 'mihomo-linux-arm64-v1.gz': 'ab' + sprintf('%062d', 0), 'mihomo-linux-amd64-v1-v1.gz': sprintf('%064d', 1) },
 	'解析校验和：转小写、接受二进制标记、忽略非法行、同名取第一条');
 
-let S0 = { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' };
-eq(C.release_url(S0, 'version.txt'), 'https://github.com/liuran001/mihomo/releases/download/Prerelease-Alpha/version.txt', '发布地址');
+let S0 = { repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' };
+eq(C.release_url(S0, 'version.txt'), 'https://github.com/ewo3344/mihomo-ebpf/releases/download/Prerelease-Alpha/version.txt', '发布地址');
 eq(C.release_url(S0, 'version.txt', 'file:///r/'), 'file:///r/version.txt', '指定发布目录时直接拼接');
 let names = (list) => map(list, (r) => r.name);
 eq(names(C.routes(S0, 7890)), ['proxy', 'mirror', 'mirror', 'mirror', 'direct'], '服务运行时先走本机代理，再走镜像与备用镜像，最后直连');
@@ -58,7 +58,7 @@ eq(C.parse_version(''), null, '空输出');
 /* ---------- 设置 ---------- */
 
 let s = C.settings();
-eq(s, { repo: 'liuran001/mihomo', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }, '没有 UCI 时用默认值');
+eq(s, { repo: 'ewo3344/mihomo-ebpf', tag: 'Prerelease-Alpha', mirror: 'https://gh-proxy.com/' }, '没有 UCI 时用默认值');
 ok(!C.settings_set({ repo: 'a/b c', tag: 'x', mirror: '' }).ok, '拒绝非法仓库');
 ok(!C.settings_set({ repo: 'a/b', tag: 'x/y', mirror: '' }).ok, '拒绝非法标签');
 ok(!C.settings_set({ repo: 'a/b', tag: 'x', mirror: 'ftp://m/' }).ok, '拒绝非法镜像');

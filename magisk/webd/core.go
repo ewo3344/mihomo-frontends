@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const defaultCoreRepo = "liuran001/mihomo"
+const defaultCoreRepo = "ewo3344/mihomo-ebpf"
 
 type releaseAsset struct {
 	Name string `json:"name"`

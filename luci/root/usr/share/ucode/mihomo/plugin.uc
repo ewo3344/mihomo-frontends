@@ -8,7 +8,7 @@ import * as P from 'mihomo.paths';
 import * as U from 'mihomo.util';
 import * as CORE from 'mihomo.core';
 
-const REPO = 'liuran001/mihomo-frontends';
+const REPO = 'ewo3344/mihomo-frontends';
 const MANIFEST = P.PLUGIN_MANIFEST ?? sprintf('https://github.com/%s/releases/latest/download/update.json', REPO);
 const PKG_PREFIX = P.PLUGIN_BASE ?? sprintf('https://github.com/%s/releases/download/', REPO);
 const VERSION_RE = /^V([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9]{1,12})$/;

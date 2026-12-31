@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
     el.setAttribute('autocapitalize', 'off');
     el.setAttribute('autocorrect', 'off');
     el.style.cssText = 'box-sizing:border-box;display:block;width:100%;height:100%;margin:0;padding:0;border:0;outline:none;' +
-        'background:transparent;resize:none;overflow:auto;-webkit-tap-highlight-color:transparent;' +
+        'background:transparent;resize:none;overflow:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation;' +
         'font:16px/22px -apple-system,BlinkMacSystemFont,"MiSans","PingFang SC","Noto Sans CJK SC",Roboto,sans-serif;';
     return el;
 }""")
@@ -75,6 +75,10 @@ private external fun createField(password: Boolean): HTMLElement
     });
     // 单行框（链接、地址等）按字符折行，填满每一行
     if (singleLine) el.style.wordBreak = 'break-all';
+    // 阻止输入框内部交互事件冒泡到 Compose Canvas/遮罩，避免点击后 canvas 抢焦收起输入法（不 preventDefault 以保留原生菜单）
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'click']) {
+        el.addEventListener(type, (event) => event.stopPropagation());
+    }
     el.addEventListener('focus', () => onFocus(true));
     el.addEventListener('blur', () => onFocus(false));
     el.addEventListener('keydown', (event) => {
@@ -95,8 +99,27 @@ private external fun bindField(el: HTMLElement, singleLine: Boolean, onInput: (S
     el.style.color = color;
     el.style.caretColor = caret;
     el.disabled = disabled;
-    el.style.visibility = shown ? '' : 'hidden';
-    if (!shown && document.activeElement === el) el.blur();
+    el.dataset.mhShown = shown ? '1' : '0';
+    if (shown) {
+        if (el.__hideTimer) { clearTimeout(el.__hideTimer); el.__hideTimer = 0; }
+        el.style.visibility = '';
+    } else if (!disabled && document.activeElement === el) {
+        // Android 弹出软键盘时 interactive-widget=resizes-content 触发重排，可能短暂上报 shown=false；
+        // 延迟 250ms 再隐藏与失焦，避免输入法闪一下又消失。
+        if (!el.__hideTimer) {
+            el.__hideTimer = setTimeout(() => {
+                el.__hideTimer = 0;
+                if (el.dataset.mhShown === '0') {
+                    el.style.visibility = 'hidden';
+                    if (document.activeElement === el) el.blur();
+                }
+            }, 250);
+        }
+    } else {
+        if (el.__hideTimer) { clearTimeout(el.__hideTimer); el.__hideTimer = 0; }
+        el.style.visibility = 'hidden';
+        if (document.activeElement === el) el.blur();
+    }
 }""")
 private external fun updateField(el: HTMLElement, value: String, color: String, caret: String, disabled: Boolean, shown: Boolean, scroll: Boolean)
 

@@ -1031,7 +1031,7 @@ async function renderCore() {
       (info.can_rollback ? '<button id="rb">回滚到上一版本</button>' : '') +
       '</div><pre id="cout" class="mono" style="display:none;margin-top:10px"></pre></div>' +
     '<div class="card"><h2>下载设置</h2>' +
-      '<label class="field">GitHub 仓库<input id="repo" type="text" value="' + esc(set.repo || 'liuran001/mihomo') + '"></label>' +
+      '<label class="field">GitHub 仓库<input id="repo" type="text" value="' + esc(set.repo || 'ewo3344/mihomo-ebpf') + '"></label>' +
       '<label class="field">版本标签（留空 = latest）<input id="tag" type="text" value="' + esc(set.tag || '') + '"></label>' +
       '<label class="field">镜像前缀（可空，如 https://gh-proxy.com/）<input id="mirror" type="text" value="' + esc(set.mirror || '') + '"></label>' +
       '<div class="row" style="margin-top:10px"><button id="saveset">保存设置</button></div></div>'

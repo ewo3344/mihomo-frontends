@@ -100,7 +100,7 @@ setting_set() (
 )
 
 autostart() { [ "$(setting_get autostart 0)" = 1 ]; }
-core_repo() { setting_get core_repo 'liuran001/mihomo'; }
+core_repo() { setting_get core_repo 'ewo3344/mihomo-ebpf'; }
 core_tag() { setting_get core_tag ''; }
 core_mirror() { setting_get core_mirror ''; }
 # 依次尝试的镜像：所选的在前，其余内置镜像备用（与 webd/tools.go 的 builtinMirrors 一致）；没有设置镜像时为空

@@ -324,6 +324,21 @@
     return node;
   }
 
+  function parseOppa(link) {
+    const u = splitUrl(link);
+    if (!u || !u.user) throw new Error('缺少密码');
+    const password = decode(u.user);
+    const byteLen = typeof TextEncoder === 'function' ? new TextEncoder().encode(password).length : unescape(encodeURIComponent(password)).length;
+    if (byteLen < 1 || byteLen > 4096) throw new Error('密码长度须为 1-4096 字节');
+    const p = u.params;
+    const node = { name: u.name, type: 'oppa', server: u.host, port: needHostPort(u), password: password, udp: p.udp == null ? true : bool(p.udp) };
+    put(node, 'sni', p.sni || p.peer || p.servername);
+    if (bool(p.insecure || p['skip-cert-verify'] || p.skipCertVerify || p.allowInsecure)) node['skip-cert-verify'] = true;
+    put(node, 'name-cert-verify', p['name-cert-verify'] || p.nameCertVerify);
+    put(node, 'fingerprint', p.fingerprint || p.fp);
+    return node;
+  }
+
   function parseAnytls(link) {
     const u = splitUrl(link);
     if (!u || !u.user) throw new Error('缺少密码');
@@ -367,7 +382,7 @@
 
   const PARSERS = {
     ss: parseSs, ssr: parseSsr, vmess: parseVmess, vless: parseVless, trojan: parseTrojan,
-    hysteria2: parseHysteria2, hy2: parseHysteria2, hysteria: parseHysteria, tuic: parseTuic, anytls: parseAnytls,
+    hysteria2: parseHysteria2, hy2: parseHysteria2, hysteria: parseHysteria, tuic: parseTuic, anytls: parseAnytls, oppa: parseOppa,
     socks: parseSocks, socks5: parseSocks, wireguard: parseWireguard, wg: parseWireguard
   };
 
@@ -517,6 +532,13 @@
       F('password', '密码', 'secret', { required: true }),
       F('sni', 'SNI', 'text', { help: SNI_HELP }),
       INSECURE, FP, ALPN
+    ] },
+    { type: 'oppa', label: 'Oppa', fields: [
+      F('password', '密码', 'secret', { required: true }),
+      F('sni', 'SNI', 'text', { help: SNI_HELP }),
+      INSECURE,
+      F('name-cert-verify', '证书名校验', 'text', { adv: true }),
+      F('fingerprint', '证书指纹', 'text', { adv: true })
     ] },
     { type: 'hysteria', label: 'Hysteria（v1）', fields: [
       F('auth-str', '认证密码', 'secret'),
@@ -816,7 +838,7 @@
     if (node && node.server) parts.push((String(node.server).indexOf(':') >= 0 ? '[' + node.server + ']' : node.server) + ':' + node.port);
     if (node && node.network && node.network !== 'tcp') parts.push(node.network);
     if (node && node['reality-opts']) parts.push('Reality');
-    else if (node && node.tls) parts.push('TLS');
+    else if (node && (node.tls || node.type === 'oppa')) parts.push('TLS');
     return parts.join(' · ');
   }
 

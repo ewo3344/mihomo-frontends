@@ -192,6 +192,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
         }
     });
     document.addEventListener('selectionchange', () => { if (document.activeElement === ta) cursor(); });
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'click']) {
+        ta.addEventListener(type, (event) => event.stopPropagation());
+    }
+    ta.style.touchAction = 'auto';
     ta.addEventListener('click', () => { hit.style.display = 'none'; cursor(); });
     ta.addEventListener('keyup', cursor);
 
@@ -213,8 +217,25 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
         if (lineCount > 0) renderGutter(lineCount);
     };
     root.__shown = (shown) => {
-        root.style.visibility = shown ? '' : 'hidden';
-        if (!shown && document.activeElement === ta) ta.blur();
+        root.dataset.mhShown = shown ? '1' : '0';
+        if (shown) {
+            if (root.__hideTimer) { clearTimeout(root.__hideTimer); root.__hideTimer = 0; }
+            root.style.visibility = '';
+        } else if (!document.hidden && document.activeElement === ta) {
+            if (!root.__hideTimer) {
+                root.__hideTimer = setTimeout(() => {
+                    root.__hideTimer = 0;
+                    if (root.dataset.mhShown === '0') {
+                        root.style.visibility = 'hidden';
+                        if (document.activeElement === ta) ta.blur();
+                    }
+                }, 250);
+            }
+        } else {
+            if (root.__hideTimer) { clearTimeout(root.__hideTimer); root.__hideTimer = 0; }
+            root.style.visibility = 'hidden';
+            if (document.activeElement === ta) ta.blur();
+        }
     };
     root.__goto = (line) => {
         let pos = 0;
