@@ -801,13 +801,18 @@
 
   function validController(payload) {
     text(payload.path, 'path');
-    if (!/^\/(?:version|overview|proxies|connections|rules|ebpf|providers\/proxies|group\/[^/?]+\/delay)(?:[/?]|$)/.test(payload.path) || /[\x00-\x20\x7f#\\]/.test(payload.path)) throw new Error('不支持的控制器接口（不读取流接口）');
+    if (!/^\/(?:version|overview|proxies|connections|rules|ebpf|providers\/proxies|group\/[^/?]+\/(?:delay|weights|decisions|reset))(?:[/?]|$)/.test(payload.path) || /[\x00-\x20\x7f#\\]/.test(payload.path)) throw new Error('不支持的控制器接口（不读取流接口）');
     const pathname = payload.path.split('?')[0];
     let decoded;
     try { decoded = decodeURIComponent(pathname); }
     catch (error) { throw new Error('控制器路径编码无效'); }
     if (/[\x00-\x1f\x7f\\]/.test(decoded) || decoded.split('/').some((segment) => segment === '.' || segment === '..')) throw new Error('控制器路径无效');
-    oneOf(payload.method === undefined ? 'GET' : payload.method, ['GET', 'PUT', 'DELETE'], '控制器操作');
+    const method = payload.method === undefined ? 'GET' : payload.method;
+    if (/^\/group\/[^/?]+\/reset(?:[/?]|$)/.test(payload.path)) {
+      oneOf(method, ['POST'], '控制器操作');
+    } else {
+      oneOf(method, ['GET', 'PUT', 'DELETE'], '控制器操作');
+    }
     if (payload.body !== undefined) {
       const body = typeof payload.body === 'string' ? text(payload.body, 'body') : JSON.stringify(payload.body);
       try { JSON.parse(body); } catch (error) { throw new Error('控制器 body 必须为 JSON'); }

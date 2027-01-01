@@ -268,7 +268,19 @@ private object ToolsCore {
             status = "已是最新版本（$version），未重新下载"
             return@run
         }
-        val success = "内核已安装 $version。重启服务后使用新内核。"
+        val running = try { request("status").boolean("running") } catch (_: Exception) { false }
+        val restarted = if (running) {
+            status = "内核已安装 $version，正在重启服务…"
+            try {
+                request("service", json("action" to "restart"))
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+        } else false
+        val success = if (restarted) "内核已更新到 $version 并重启生效" else "内核已安装 $version。重启服务后使用新内核。"
         status = "$success 正在刷新内核信息…"
         info = request("coreInfo")
         latest = json("latest" to version, "current" to version, "update_available" to false)
@@ -587,8 +599,13 @@ fun CorePage(onBack: () -> Unit) {
         state.work.run("回滚内核中…") {
             request("coreRollback")
             state.latest = null
+            val running = try { request("status").boolean("running") } catch (_: Exception) { false }
+            val restarted = if (running) {
+                status = "已回滚，正在重启服务…"
+                try { request("service", json("action" to "restart")); true } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { false }
+            } else false
             state.info = request("coreInfo")
-            status = "已回滚，重启服务后生效"
+            status = if (restarted) "已回滚并重启服务生效" else "已回滚，重启服务后生效"
         }
     }
 }

@@ -774,12 +774,26 @@ test('controller refuses streaming endpoints, traversal, malformed encodings and
   ]) assertError(await bridge.request('controller', { path: target }));
   for (const payload of [
     { path: '/version', method: 'POST' }, { path: '/version', method: 'get' },
+    { path: '/group/smart/reset', method: 'GET' },
     { path: '/version', method: '' }, { path: '/version', method: null },
     { path: '/version', method: false }, { path: '/version', method: 0 },
     { path: '/version', body: 'not JSON' }, { path: '/version', body: '"' + '界'.repeat(30000) + '"' },
   ]) assertError(await bridge.request('controller', payload));
   assert.deepEqual(bridge.commands, []);
   assert.deepEqual(bridge.fetches, []);
+  assertClean(bridge);
+});
+
+test('controller permits smart decisions, weights and POST reset', async () => {
+  const bridge = makeBridge();
+  for (const payload of [
+    { path: '/group/smart/decisions' },
+    { path: '/group/smart/weights' },
+    { path: '/group/smart/reset', method: 'POST', body: { target: 'example.com', node: '' } },
+  ]) {
+    const res = await bridge.request('controller', payload);
+    assert.equal(res.ok, true);
+  }
   assertClean(bridge);
 });
 

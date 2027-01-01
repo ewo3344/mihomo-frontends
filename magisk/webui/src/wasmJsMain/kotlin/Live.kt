@@ -503,6 +503,90 @@ internal object LiveProxies {
         weightsOf = null
     }
 
+    /** Smart 组的切换决策与当前拉黑条目：null 为未打开。 */
+    var decisionsOf by mutableStateOf<String?>(null)
+    var decisions by mutableStateOf<List<LiveDecision>?>(null)
+    var blockedEntries by mutableStateOf<List<LiveBlockedEntry>>(emptyList())
+    var decisionsError by mutableStateOf("")
+    var decisionsBusy by mutableStateOf(false)
+
+    fun showDecisions(group: LiveProxyGroup) {
+        val name = group.name
+        decisionsOf = name
+        decisions = null
+        blockedEntries = emptyList()
+        decisionsError = ""
+        refreshDecisions(name)
+    }
+
+    fun refreshDecisions(name: String) {
+        decisionsBusy = true
+        decisionsError = ""
+        liveScope.launch {
+            try {
+                val result = liveCapture { liveControllerRead("/group/${liveEncodeComponent(name)}/decisions") }
+                if (decisionsOf != name) return@launch
+                val value = result.value
+                if (value == null) {
+                    decisionsError = "无法读取决策：${result.error}"
+                    return@launch
+                }
+                decisions = (value["decisions"] as? JsonArray)?.mapNotNull { it as? JsonObject }?.map {
+                    LiveDecision(
+                        time = it.liveText("time"),
+                        kind = it.liveText("kind"),
+                        target = it.liveText("target"),
+                        from = it.liveText("from"),
+                        to = it.liveText("to"),
+                        closed = it.liveNumber("closed")?.toInt() ?: 0,
+                        detail = it.liveText("detail"),
+                    )
+                }.orEmpty()
+                blockedEntries = (value["blocked"] as? JsonArray)?.mapNotNull { it as? JsonObject }?.map {
+                    LiveBlockedEntry(
+                        node = it.liveText("node"),
+                        target = it.liveText("target"),
+                        reason = it.liveText("reason"),
+                        until = it.liveText("until"),
+                    )
+                }.orEmpty()
+            } finally {
+                if (decisionsOf == name) decisionsBusy = false
+            }
+        }
+    }
+
+    fun resetSmart(groupName: String, target: String = "", node: String = "") {
+        if (decisionsBusy) return
+        decisionsBusy = true
+        decisionsError = ""
+        liveScope.launch {
+            try {
+                val body = json("target" to target, "node" to node)
+                val result = liveCapture { liveController("/group/${liveEncodeComponent(groupName)}/reset", "POST", body) }
+                if (decisionsOf != groupName) return@launch
+                if (result.value == null && result.error.isNotEmpty()) {
+                    decisionsError = "操作失败：${result.error}"
+                    return@launch
+                }
+                val label = when {
+                    node.isNotEmpty() && target.isNotEmpty() -> "已解除 $node 对 $target 的限制"
+                    node.isNotEmpty() -> "已解除节点 $node 的限制"
+                    target.isNotEmpty() -> "已重选目标 $target"
+                    else -> "已清空本组临时拉黑"
+                }
+                feedback.message = label
+                refreshDecisions(groupName)
+            } finally {
+                if (decisionsOf == groupName && decisionsError.isNotEmpty()) decisionsBusy = false
+            }
+        }
+    }
+
+    fun hideDecisions() {
+        decisionsOf = null
+    }
+
     /** 单节点测速（点按节点上的延迟）。 */
     fun testNode(name: String) {
         if (name in testing) return
@@ -534,6 +618,23 @@ internal object LiveProxies {
 }
 
 internal data class LiveWeight(val name: String, val rank: String, val weight: Double)
+
+internal data class LiveDecision(
+    val time: String,
+    val kind: String,
+    val target: String,
+    val from: String,
+    val to: String,
+    val closed: Int,
+    val detail: String,
+)
+
+internal data class LiveBlockedEntry(
+    val node: String,
+    val target: String,
+    val reason: String,
+    val until: String,
+)
 
 internal data class LiveNode(val type: String, val udp: Boolean, val icon: String = "")
 

@@ -113,6 +113,107 @@ fun ProxiesPage(onBack: (() -> Unit)?) {
         }
     }
     WeightsSheet()
+    DecisionsSheet()
+}
+
+private val DECISION_LABELS = mapOf(
+    "moved" to "换线",
+    "degraded" to "故障拉黑",
+    "slow-transfer" to "传输慢",
+    "slow-ttfb" to "首包慢",
+    "site-slow" to "站点慢",
+    "site-refusal" to "站点拒绝",
+    "manual-reset" to "手动重置",
+)
+
+/** Smart 组的切换决策与当前临时拉黑条目：支持单条解除、重选目标及一键清空。 */
+@Composable
+private fun DecisionsSheet() {
+    val state = LiveProxies
+    val groupName = state.decisionsOf
+    var title by remember { mutableStateOf("") }
+    groupName?.let { title = "$it · Smart 决策" }
+    Sheet(show = groupName != null, title = title, onDismissRequest = { state.hideDecisions() }) {
+        val list = state.decisions
+        val blocked = state.blockedEntries
+        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (state.decisionsError.isNotEmpty()) {
+                Text(state.decisionsError, fontSize = 12.sp, color = Tone.danger)
+            }
+            when {
+                groupName == null -> Unit
+                list == null && state.decisionsError.isEmpty() -> Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                else -> {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (blocked.isNotEmpty()) {
+                            Text("当前临时拉黑（${blocked.size}）", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Tone.warning)
+                            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    for (entry in blocked) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(entry.node, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                val desc = listOfNotNull(
+                                                    DECISION_LABELS[entry.reason] ?: entry.reason,
+                                                    entry.target.takeIf { it.isNotEmpty() },
+                                                ).joinToString(" · ")
+                                                Text(desc, fontSize = 11.sp, color = Tone.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            Text("解除", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.primary,
+                                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = !state.decisionsBusy) {
+                                                    state.resetSmart(groupName, target = entry.target, node = entry.node)
+                                                }.padding(horizontal = 8.dp, vertical = 4.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val items = list.orEmpty()
+                        Text("最近切换决策（${items.size}）", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Tone.muted)
+                        if (items.isEmpty()) {
+                            EmptyState(MiuixIcons.Regular.Info, "暂无切换决策记录")
+                        } else {
+                            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    for (d in items) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(Modifier.weight(1f)) {
+                                                val label = DECISION_LABELS[d.kind] ?: d.kind
+                                                val clock = if (d.time.length >= 19) d.time.substring(11, 19) else d.time
+                                                Text(listOf(label, d.target.ifEmpty { "全组" }).joinToString(" · "),
+                                                    fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                val route = listOfNotNull(
+                                                    d.from.takeIf { it.isNotEmpty() },
+                                                    d.to.takeIf { it.isNotEmpty() }?.let { "→ $it" },
+                                                ).joinToString(" ")
+                                                val sub = listOfNotNull(
+                                                    clock.takeIf { it.isNotEmpty() },
+                                                    route.takeIf { it.isNotEmpty() },
+                                                    d.detail.takeIf { it.isNotEmpty() },
+                                                ).joinToString(" · ")
+                                                Text(sub, fontSize = 11.sp, color = Tone.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            if (d.target.isNotEmpty() && d.kind != "manual-reset") {
+                                                Text("重选", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.primary,
+                                                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = !state.decisionsBusy) {
+                                                        state.resetSmart(groupName, target = d.target)
+                                                    }.padding(horizontal = 8.dp, vertical = 4.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton("刷新", onClick = { state.refreshDecisions(groupName) }, enabled = !state.decisionsBusy, modifier = Modifier.weight(1f))
+                        TextButton("清空临时拉黑", onClick = { state.resetSmart(groupName) }, enabled = !state.decisionsBusy, modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error))
+                    }
+                }
+            }
+        }
+    }
 }
 
 private val WEIGHT_RANKS = mapOf("MostUsed" to "常用", "OccasionalUsed" to "偶尔", "RarelyUsed" to "很少")
@@ -215,9 +316,15 @@ private fun ProxyGroupCard(group: LiveProxyGroup, open: Boolean, onToggle: () ->
                 }
                 Text(group.selected.ifEmpty { "未选择" }, fontSize = 13.sp, color = Tone.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (group.type == "Smart") Box(Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).clickable { state.showWeights(group) }
-                .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text("权重", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.primary, maxLines = 1)
+            if (group.type == "Smart") {
+                Box(Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).clickable { state.showDecisions(group) }
+                    .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                    Text("决策", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.primary, maxLines = 1)
+                }
+                Box(Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).clickable { state.showWeights(group) }
+                    .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                    Text("权重", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.primary, maxLines = 1)
+                }
             }
             if (group.selected.isNotEmpty()) DelayChip(group.selected)
             Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = !testing) { state.test(group) }, contentAlignment = Alignment.Center) {
