@@ -563,7 +563,7 @@ internal object LiveProxies {
         liveScope.launch {
             try {
                 val body = json("target" to target, "node" to node)
-                val result = liveCapture { liveController("/group/${liveEncodeComponent(groupName)}/reset", "POST", body) }
+                val result = liveCapture { liveController("/group/${liveEncodeComponent(groupName)}/reset", "POST", body) ?: json() }
                 if (decisionsOf != groupName) return@launch
                 if (result.value == null && result.error.isNotEmpty()) {
                     decisionsError = "操作失败：${result.error}"
